@@ -50,6 +50,8 @@ public class AuditableEntityInterceptor(IUser user, TimeProvider dateTime) : Sav
 
                 foreach (var ownedEntry in entry.References)
                 {
+                    // if (ownedEntry.TargetEntry != null &&
+                    // ownedEntry.TargetEntry.Entity is AuditableEntity ownedEntity)
                     if (ownedEntry.TargetEntry is { Entity: AuditableEntity ownedEntity } && ownedEntry.TargetEntry.State is EntityState.Added or EntityState.Modified)
                     {
                         if (ownedEntry.TargetEntry.State == EntityState.Added)

@@ -38,6 +38,10 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString);
         });
 
+        // When any class in the project requests the IAppDbContext interface
+        // , do not create a new instance (new). Instead, go to the service provider,
+        //  find the already-created instance of AppDbContext, and give me that one.
+
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
         services.AddScoped<ApplicationDbContextInitialiser>();
