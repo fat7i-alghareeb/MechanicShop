@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Infrastructure.BackgroundJobs;
 using MechanicShop.Infrastructure.Data;
 using MediatR;
@@ -10,15 +10,16 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Testcontainers.MsSql;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace MechanicShop.Api.IntegrationTests.Common;
 
 public class WebAppFactory : WebApplicationFactory<IAssemblyMarker>, IAsyncLifetime
 {
-    private readonly MsSqlContainer _dbContainer =
-        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
+    private readonly PostgreSqlContainer _dbContainer =
+        new PostgreSqlBuilder()
+        .WithImage("postgres:16")
         .Build();
 
     public AppHttpClient CreateAppHttpClient()
@@ -65,7 +66,7 @@ public class WebAppFactory : WebApplicationFactory<IAssemblyMarker>, IAsyncLifet
             services.AddDbContext<AppDbContext>((sp, options) =>
             {
                 options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
-                options.UseSqlServer(_dbContainer.GetConnectionString());
+                options.UseNpgsql(_dbContainer.GetConnectionString());
             });
         });
     }

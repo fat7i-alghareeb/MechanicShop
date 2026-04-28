@@ -39,7 +39,7 @@ public sealed class CustomersController(ISender sender) : ApiController
     public async Task<IActionResult> Get(CancellationToken ct)
     {
         var result = await sender.Send(new GetCustomersQuery(), ct);
-
+        
         return result.Match(
             response => Ok(response),
             Problem);
