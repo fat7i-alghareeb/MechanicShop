@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common.Results;
 
 using MediatR;
 
@@ -6,7 +6,8 @@ namespace MechanicShop.Application.Features.Customers.Commands.UpdateCustomer;
 
 public sealed record UpdateCustomerCommand(
     Guid CustomerId,
-    string Name,
+    string NameEn,
+    string NameAr,
     string PhoneNumber,
     string Email,
     List<UpdateVehicleCommand> Vehicles

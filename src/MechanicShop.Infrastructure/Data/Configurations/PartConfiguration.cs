@@ -10,11 +10,13 @@ public class PartConfiguration : IEntityTypeConfiguration<Part>
     public void Configure(EntityTypeBuilder<Part> builder)
     {
         builder.HasKey(p => p.Id);
-        builder.Property(rt => rt.Id).ValueGeneratedNever();
+        builder.Property(p => p.Id).ValueGeneratedNever();
 
-        builder.Property(p => p.Name)
-               .IsRequired()
-               .HasMaxLength(100);
+        // Name stored as JSONB: {"En":"Brake Pad","Ar":"تيل الفرامل"}
+        builder.OwnsOne(p => p.Name, name =>
+        {
+            name.ToJson();
+        });
 
         builder.Property(p => p.Cost)
                .IsRequired()

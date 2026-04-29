@@ -12,7 +12,7 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.ToTable("Invoices");
 
         builder.HasKey(i => i.Id);
-        builder.Property(rt => rt.Id).ValueGeneratedNever();
+        builder.Property(i => i.Id).ValueGeneratedNever();
 
         builder.Property(i => i.IssuedAtUtc)
             .IsRequired();
@@ -43,11 +43,23 @@ public sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
             items.HasKey(i => new { i.InvoiceId, i.LineNumber });
 
             items.Property(i => i.LineNumber)
-            .ValueGeneratedNever();
+                 .ValueGeneratedNever();
 
-            items.Property(i => i.Description)
-                .HasMaxLength(200)
-                .IsRequired();
+            // EF Core limitation: OwnsMany → ToTable() cannot nest OwnsOne → ToJson().
+            // Map LocalizedText as two flat columns: DescriptionEn, DescriptionAr.
+            // The LocalizedText value object is preserved in the domain model.
+            items.OwnsOne(i => i.Description, desc =>
+            {
+                desc.Property(d => d.En)
+                    .HasColumnName("DescriptionEn")
+                    .HasMaxLength(2000)
+                    .IsRequired();
+
+                desc.Property(d => d.Ar)
+                    .HasColumnName("DescriptionAr")
+                    .HasMaxLength(2000)
+                    .IsRequired();
+            });
 
             items.Property(i => i.Quantity)
                 .IsRequired();

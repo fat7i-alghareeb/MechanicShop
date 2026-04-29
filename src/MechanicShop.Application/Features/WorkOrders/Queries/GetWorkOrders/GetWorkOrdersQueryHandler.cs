@@ -1,8 +1,7 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Common.Models;
-using MechanicShop.Application.Features.Customers.Mappers;
+using MechanicShop.Application.Features.Customers.Dtos;
 using MechanicShop.Application.Features.WorkOrders.Dtos;
-using MechanicShop.Application.Features.WorkOrders.Mappers;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Workorders;
 
@@ -13,19 +12,30 @@ using Microsoft.Extensions.Logging;
 
 namespace MechanicShop.Application.Features.WorkOrders.Queries.GetWorkOrders;
 
-public class GetWorkOrdersQueryHandler(IAppDbContext context)
+public class GetWorkOrdersQueryHandler(
+    ILogger<GetWorkOrdersQueryHandler> logger,
+    IAppDbContext context,
+    ILanguageContext languageContext)
     : IRequestHandler<GetWorkOrdersQuery, Result<PaginatedList<WorkOrderListItemDto>>>
 {
+    private readonly ILogger<GetWorkOrdersQueryHandler> _logger = logger;
     private readonly IAppDbContext _context = context;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<PaginatedList<WorkOrderListItemDto>>> Handle(GetWorkOrdersQuery query, CancellationToken ct)
     {
+        var lang = _languageContext.Language;
+
+        _logger.LogInformation(
+            "[Projection] {QueryName} — Language='{Language}'. " +
+            "PostgreSQL will extract Name->>''{JsonKey}'' from JSONB columns. Full bilingual load: DISABLED.",
+            nameof(GetWorkOrdersQuery), lang, lang == "ar" ? "Ar" : "En");
+
         var workOrdersQuery = _context.WorkOrders.AsNoTracking()
             .Include(wo => wo.Vehicle!)
                 .ThenInclude(v => v.Customer)
             .Include(wo => wo.Labor)
             .Include(wo => wo.RepairTasks)
-                .ThenInclude(rt => rt.Parts)
             .Include(a => a.Invoice)
             .AsQueryable();
 
@@ -50,13 +60,25 @@ public class GetWorkOrdersQueryHandler(IAppDbContext context)
                   Spot = wo.Spot,
                   StartAtUtc = wo.StartAtUtc,
                   EndAtUtc = wo.EndAtUtc,
-                  Vehicle = wo.Vehicle!.ToDto(),
-                  Customer = wo.Vehicle!.Customer!.Name,
+                  Vehicle = new VehicleDto(
+                      wo.Vehicle!.Id,
+                      wo.Vehicle.Make!,
+                      wo.Vehicle.Model!,
+                      wo.Vehicle.Year,
+                      wo.Vehicle.LicensePlate!),
+                  // Language-conditional JSON path projection — EF Core -> PostgreSQL ->>'Ar' / ->>'En'
+                  Customer = lang == "ar"
+                      ? wo.Vehicle!.Customer!.Name.Ar
+                      : wo.Vehicle!.Customer!.Name.En,
                   Labor = wo.Labor != null
-                    ? wo.Labor.FirstName + " " + wo.Labor.LastName
+                    ? (lang == "ar"
+                        ? wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar
+                        : wo.Labor.FirstName.En + " " + wo.Labor.LastName.En)
                     : null,
                   State = wo.State,
-                  RepairTasks = wo.RepairTasks.Select(rt => rt.Name).ToList()
+                  RepairTasks = lang == "ar"
+                      ? wo.RepairTasks.Select(rt => rt.Name.Ar).ToList()
+                      : wo.RepairTasks.Select(rt => rt.Name.En).ToList()
               })
             .ToListAsync(ct);
 
@@ -126,12 +148,12 @@ public class GetWorkOrdersQueryHandler(IAppDbContext context)
                 wo.Vehicle.LicensePlate.ToLower().Contains(normalized)
             )) ||
             (wo.Labor != null && (
-                wo.Labor.FirstName.ToLower().Contains(normalized) ||
-                wo.Labor.LastName.ToLower().Contains(normalized) ||
-                (wo.Labor.FirstName + " " + wo.Labor.LastName).ToLower().Contains(normalized)
+                wo.Labor.FirstName.En.ToLower().Contains(normalized) ||
+                wo.Labor.LastName.En.ToLower().Contains(normalized) ||
+                (wo.Labor.FirstName.En + " " + wo.Labor.LastName.En).ToLower().Contains(normalized)
             )) ||
             wo.RepairTasks.Any(rt =>
-                rt.Name.ToLower().Contains(normalized)) ||
+                rt.Name.En.ToLower().Contains(normalized)) ||
             wo.Id.ToString().ToLower().Contains(normalized));
     }
 

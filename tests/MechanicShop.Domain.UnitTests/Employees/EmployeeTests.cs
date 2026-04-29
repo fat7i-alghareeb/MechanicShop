@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Employees;
+using MechanicShop.Domain.Employees;
 using MechanicShop.Domain.Identity;
 using MechanicShop.Tests.Common.Employees;
 
@@ -12,25 +12,27 @@ public class EmployeeTests
     public void Create_WithValidData_ShouldSucceed()
     {
         var id = Guid.NewGuid();
-        const string firstName = "John";
-        const string lastName = "Doe";
+        const string firstNameEn = "John";
+        const string firstNameAr = "جون";
+        const string lastNameEn = "Doe";
+        const string lastNameAr = "دو";
         const Role role = Role.Labor;
 
-        var result = EmployeeFactory.CreateEmployee(id: id, firstName: firstName, lastName: lastName, role: role);
+        var result = EmployeeFactory.CreateEmployee(id: id, firstNameEn: firstNameEn, firstNameAr: firstNameAr, lastNameEn: lastNameEn, lastNameAr: lastNameAr, role: role);
 
         Assert.True(result.IsSuccess);
         var employee = result.Value;
         Assert.Equal(id, employee.Id);
-        Assert.Equal(firstName, employee.FirstName);
-        Assert.Equal(lastName, employee.LastName);
+        Assert.Equal(firstNameEn, employee.FirstName.En);
+        Assert.Equal(lastNameEn, employee.LastName.En);
         Assert.Equal(role, employee.Role);
-        Assert.Equal("John Doe", employee.FullName);
+        Assert.Equal($"{firstNameEn} {lastNameEn}", employee.FullName("en"));
     }
 
     [Fact]
     public void Create_WithEmptyId_ShouldFail()
     {
-        var result = Employee.Create(Guid.Empty, "John", "Doe", Role.Manager);
+        var result = Employee.Create(Guid.Empty, "John", "جون", "Doe", "دو", Role.Manager);
 
         Assert.True(result.IsError);
         Assert.Equal(EmployeeErrors.IdRequired.Code, result.TopError.Code);
@@ -40,7 +42,7 @@ public class EmployeeTests
     [Fact]
     public void Create_WithEmptyFirstName_ShouldFail()
     {
-        var result = Employee.Create(Guid.NewGuid(), " ", "Doe", Role.Manager);
+        var result = Employee.Create(Guid.NewGuid(), " ", "جون", "Doe", "دو", Role.Manager);
 
         Assert.True(result.IsError);
         Assert.Equal(EmployeeErrors.FirstNameRequired.Code, result.TopError.Code);
@@ -50,7 +52,7 @@ public class EmployeeTests
     [Fact]
     public void Create_WithEmptyLastName_ShouldFail()
     {
-        var result = Employee.Create(Guid.NewGuid(), "John", " ", Role.Manager);
+        var result = Employee.Create(Guid.NewGuid(), "John", "جون", " ", "دو", Role.Manager);
 
         Assert.True(result.IsError);
         Assert.Equal(EmployeeErrors.LastNameRequired.Code, result.TopError.Code);
@@ -60,7 +62,7 @@ public class EmployeeTests
     [Fact]
     public void Create_WithInvalidRole_ShouldFail()
     {
-        var result = Employee.Create(Guid.NewGuid(), "John", "Doe", (Role)999);
+        var result = Employee.Create(Guid.NewGuid(), "John", "جون", "Doe", "دو", (Role)999);
 
         Assert.True(result.IsError);
         Assert.Equal(EmployeeErrors.RoleInvalid.Code, result.TopError.Code);

@@ -14,4 +14,10 @@ public class AppSettings
     public int OverdueBookingCleanupFrequencyMinutes { get; set; }
     public string CorsPolicyName { get; set; } = default!;
     public string[] AllowedOrigins { get; set; } = default!;
+
+    /// <summary>
+    /// The default language used when the Accept-Language header is absent or unsupported.
+    /// Supported values: "en" (English), "ar" (Arabic). Defaults to "en".
+    /// </summary>
+    public string DefaultLanguage { get; set; } = "en";
 }

@@ -98,9 +98,11 @@ public static class CustomerEndpoints
 
         var result = await sender.Send(
             new CreateCustomerCommand(
-                request.Name,
+                request.NameEn,
+                request.NameAr,
                 request.PhoneNumber,
-                request.Email, vehicles),
+                request.Email,
+                vehicles),
             ct);
 
         return result.Match(
@@ -116,7 +118,8 @@ public static class CustomerEndpoints
         var result = await sender.Send(
             new UpdateCustomerCommand(
             customerId,
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.PhoneNumber,
             request.Email,
             vehicles),

@@ -1,11 +1,14 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace MechanicShop.Contracts.Requests.RepairTasks;
 
 public class CreateRepairTaskPartRequest
 {
-    [Required(ErrorMessage = "Part name is required.")]
-    public string Name { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Part English name is required.")]
+    public string NameEn { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Part Arabic name is required.")]
+    public string NameAr { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Cost is required.")]
     [Range(1, 10000, ErrorMessage = "Cost must be between 1 and 10,000.")]

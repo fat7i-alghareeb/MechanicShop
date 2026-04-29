@@ -171,6 +171,7 @@ public static class DependencyInjection
 
     public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services)
     {
+        services.AddScoped<ILanguageContext, LanguageContext>();
         services.AddScoped<IUser, CurrentUser>();
         services.AddHttpContextAccessor();
         return services;

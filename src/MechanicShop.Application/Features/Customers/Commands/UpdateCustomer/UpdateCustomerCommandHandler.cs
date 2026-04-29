@@ -51,7 +51,7 @@ public class UpdateCustomerCommandHandler(
             validatedVehicles.Add(vehicleResult.Value);
         }
 
-        var updateCustomerResult = customer.Update(command.Name, command.Email, command.PhoneNumber);
+        var updateCustomerResult = customer.Update(command.NameEn, command.NameAr, command.Email, command.PhoneNumber);
 
         if (updateCustomerResult.IsError)
         {

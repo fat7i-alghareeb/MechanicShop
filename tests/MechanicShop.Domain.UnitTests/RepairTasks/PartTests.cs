@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.RepairTasks.Parts;
 using MechanicShop.Tests.Common.RepaireTasks;
 
@@ -12,11 +12,12 @@ public class PartTests
     public void Create_WithValidData_ShouldSucceed()
     {
         var id = Guid.NewGuid();
-        const string name = "Brake Pad";
+        const string nameEn = "Brake Pad";
+        const string nameAr = "تيل الفرامل";
         const decimal cost = 100m;
         const int quantity = 2;
 
-        var result = PartFactory.CreatePart(id, name, cost, quantity);
+        var result = PartFactory.CreatePart(id, nameEn, nameAr, cost, quantity);
 
         Assert.True(result.IsSuccess);
 
@@ -24,7 +25,7 @@ public class PartTests
 
         Assert.Equal(id, part.Id);
         Assert.IsType<Part>(part);
-        Assert.Equal(name, part.Name);
+        Assert.Equal(nameEn, part.Name.En);
         Assert.Equal(cost, part.Cost);
         Assert.Equal(quantity, part.Quantity);
     }
@@ -32,7 +33,7 @@ public class PartTests
     [Fact]
     public void Create_WithInvalidName_ShouldFail()
     {
-        var result = PartFactory.CreatePart(name: " ");
+        var result = PartFactory.CreatePart(nameEn: " ");
 
         Assert.True(result.IsError);
 
@@ -64,15 +65,16 @@ public class PartTests
     {
         var part = PartFactory.CreatePart().Value;
 
-        const string name = "Brake Disc";
+        const string nameEn = "Brake Disc";
+        const string nameAr = "قرص الفرامل";
         const decimal cost = 200m;
         const int quantity = 3;
 
-        var result = part.Update(name, cost, quantity);
+        var result = part.Update(nameEn, nameAr, cost, quantity);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(Result.Updated, result.Value);
-        Assert.Equal(name, part.Name);
+        Assert.Equal(nameEn, part.Name.En);
         Assert.Equal(cost, part.Cost);
         Assert.Equal(quantity, part.Quantity);
     }
@@ -82,11 +84,12 @@ public class PartTests
     {
         var part = PartFactory.CreatePart().Value;
 
-        const string name = " ";
+        const string nameEn = " ";
+        const string nameAr = "قرص";
         const decimal cost = 200m;
         const int quantity = 3;
 
-        var result = part.Update(name, cost, quantity);
+        var result = part.Update(nameEn, nameAr, cost, quantity);
 
         Assert.True(result.IsError);
 
@@ -98,11 +101,12 @@ public class PartTests
     {
         var part = PartFactory.CreatePart().Value;
 
-        const string name = "Brake Disc";
+        const string nameEn = "Brake Disc";
+        const string nameAr = "قرص";
         const decimal cost = 0m;
         const int quantity = 3;
 
-        var result = part.Update(name, cost, quantity);
+        var result = part.Update(nameEn, nameAr, cost, quantity);
 
         Assert.True(result.IsError);
 
@@ -114,11 +118,12 @@ public class PartTests
     {
         var part = PartFactory.CreatePart().Value;
 
-        const string name = "Brake Disc";
+        const string nameEn = "Brake Disc";
+        const string nameAr = "قرص";
         const decimal cost = 200m;
         const int quantity = 0;
 
-        var result = part.Update(name, cost, quantity);
+        var result = part.Update(nameEn, nameAr, cost, quantity);
 
         Assert.True(result.IsError);
 

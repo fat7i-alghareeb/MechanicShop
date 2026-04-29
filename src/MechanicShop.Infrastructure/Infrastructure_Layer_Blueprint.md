@@ -121,14 +121,19 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
     {
         builder.HasKey(o => o.Id);
 
-        // Map Value Object into the exact same SQL table (Order)
-        // Generates columns like: ShippingAddress_City, ShippingAddress_ZipCode
-        builder.OwnsOne(o => o.ShippingAddress, a =>
+        // Map Value Object into JSONB column in PostgreSQL
+        // All bilingual fields (LocalizedText) must use this pattern
+        builder.OwnsOne(o => o.Name, a =>
         {
-            a.Property(p => p.Street).HasMaxLength(200).IsRequired();
-            a.Property(p => p.City).HasMaxLength(100).IsRequired();
-            a.Property(p => p.ZipCode).HasMaxLength(20).IsRequired();
+            a.ToJson();
         });
+
+        // EF Core limitation: OwnsMany -> ToTable() cannot nest OwnsOne -> ToJson()
+        // In these cases, map LocalizedText properties as flat columns:
+        // items.OwnsOne(i => i.Description, desc => {
+        //     desc.Property(d => d.En).HasColumnName("DescriptionEn");
+        //     desc.Property(d => d.Ar).HasColumnName("DescriptionAr");
+        // });
 
         // Enforce strong typing for an Enumeration natively backed by a string in SQL
         builder.Property(o => o.State)
@@ -398,7 +403,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
-            options.UseSqlServer(connectionString);
+            options.UseNpgsql(connectionString);
         });
 
         // 3. Point the abstract IAppDbContext exactly to the concrete instance
@@ -444,6 +449,9 @@ public class ApplicationDbContextInitialiser(
 {
     public async Task InitialiseAsync()
     {
+        // During rapid development/migration phase:
+        // await context.Database.EnsureDeletedAsync();
+        
         // Applies all pending migrations or creates the database if it doesn't exist
         await context.Database.EnsureCreatedAsync();
     }

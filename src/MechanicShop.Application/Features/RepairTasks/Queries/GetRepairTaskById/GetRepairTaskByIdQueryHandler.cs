@@ -1,7 +1,6 @@
 using MechanicShop.Application.Common.Errors;
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.RepairTasks.Dtos;
-using MechanicShop.Application.Features.RepairTasks.Mappers;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
@@ -13,17 +12,42 @@ namespace MechanicShop.Application.Features.RepairTasks.Queries.GetRepairTaskByI
 
 public class GetRepairTaskByIdQueryHandler(
     ILogger<GetRepairTaskByIdQueryHandler> logger,
-    IAppDbContext context
-    )
+    IAppDbContext context,
+    ILanguageContext languageContext)
     : IRequestHandler<GetRepairTaskByIdQuery, Result<RepairTaskDto>>
 {
     private readonly ILogger<GetRepairTaskByIdQueryHandler> _logger = logger;
     private readonly IAppDbContext _context = context;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<RepairTaskDto>> Handle(GetRepairTaskByIdQuery query, CancellationToken ct)
     {
-        var repairTask = await _context.RepairTasks.AsNoTracking().Include(c => c.Parts)
-                                     .FirstOrDefaultAsync(c => c.Id == query.RepairTaskId, ct);
+        var lang = _languageContext.Language;
+
+        _logger.LogInformation(
+            "[Projection] {QueryName} — Language='{Language}'. " +
+            "PostgreSQL will extract Name->>''{JsonKey}'' from the JSONB columns. Full bilingual load: DISABLED.",
+            nameof(GetRepairTaskByIdQuery), lang, lang == "ar" ? "Ar" : "En");
+
+        var repairTask = await _context.RepairTasks
+            .AsNoTracking()
+            .Where(rt => rt.Id == query.RepairTaskId)
+            .Select(rt => new RepairTaskDto
+            {
+                RepairTaskId = rt.Id,
+                Name = lang == "ar" ? rt.Name.Ar : rt.Name.En,
+                LaborCost = rt.LaborCost,
+                EstimatedDurationInMins = rt.EstimatedDurationInMins,
+                TotalCost = rt.LaborCost + rt.Parts.Sum(p => p.Cost * p.Quantity),
+                Parts = rt.Parts.Select(p => new PartDto
+                {
+                    PartId = p.Id,
+                    Name = lang == "ar" ? p.Name.Ar : p.Name.En,
+                    Cost = p.Cost,
+                    Quantity = p.Quantity
+                }).ToList()
+            })
+            .FirstOrDefaultAsync(ct);
 
         if (repairTask is null)
         {
@@ -32,6 +56,6 @@ public class GetRepairTaskByIdQueryHandler(
             return ApplicationErrors.RepairTaskNotFound;
         }
 
-        return repairTask.ToDto();
+        return repairTask;
     }
 }

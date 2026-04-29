@@ -17,7 +17,7 @@ namespace MechanicShop.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.4")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -43,11 +43,6 @@ namespace MechanicShop.Infrastructure.Data.Migrations
 
                     b.Property<DateTimeOffset>("LastModifiedUtc")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
@@ -115,21 +110,11 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
 
                     b.Property<DateTimeOffset>("LastModifiedUtc")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -197,11 +182,6 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset>("LastModifiedUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<int>("Quantity")
                         .HasColumnType("integer");
 
@@ -238,11 +218,6 @@ namespace MechanicShop.Infrastructure.Data.Migrations
 
                     b.Property<DateTimeOffset>("LastModifiedUtc")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
 
                     b.HasKey("Id");
 
@@ -565,6 +540,34 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.ToTable("WorkOrderRepairTasks", (string)null);
                 });
 
+            modelBuilder.Entity("MechanicShop.Domain.Customers.Customer", b =>
+                {
+                    b.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "Name", b1 =>
+                        {
+                            b1.Property<Guid>("CustomerId");
+
+                            b1.Property<string>("Ar")
+                                .IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.HasKey("CustomerId");
+
+                            b1.ToTable("Customers");
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CustomerId");
+                        });
+
+                    b.Navigation("Name")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MechanicShop.Domain.Customers.Vehicles.Vehicle", b =>
                 {
                     b.HasOne("MechanicShop.Domain.Customers.Customer", "Customer")
@@ -576,12 +579,118 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("MechanicShop.Domain.Employees.Employee", b =>
+                {
+                    b.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "FirstName", b1 =>
+                        {
+                            b1.Property<Guid>("EmployeeId");
+
+                            b1.Property<string>("Ar")
+                                .IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.HasKey("EmployeeId");
+
+                            b1.ToTable("Employees");
+
+                            b1
+                                .ToJson("FirstName")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EmployeeId");
+                        });
+
+                    b.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "LastName", b1 =>
+                        {
+                            b1.Property<Guid>("EmployeeId");
+
+                            b1.Property<string>("Ar")
+                                .IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.HasKey("EmployeeId");
+
+                            b1.ToTable("Employees");
+
+                            b1
+                                .ToJson("LastName")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EmployeeId");
+                        });
+
+                    b.Navigation("FirstName")
+                        .IsRequired();
+
+                    b.Navigation("LastName")
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MechanicShop.Domain.RepairTasks.Parts.Part", b =>
                 {
                     b.HasOne("MechanicShop.Domain.RepairTasks.RepairTask", null)
                         .WithMany("Parts")
                         .HasForeignKey("RepairTaskId")
                         .OnDelete(DeleteBehavior.Cascade);
+
+                    b.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "Name", b1 =>
+                        {
+                            b1.Property<Guid>("PartId");
+
+                            b1.Property<string>("Ar")
+                                .IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.HasKey("PartId");
+
+                            b1.ToTable("Parts");
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PartId");
+                        });
+
+                    b.Navigation("Name")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MechanicShop.Domain.RepairTasks.RepairTask", b =>
+                {
+                    b.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "Name", b1 =>
+                        {
+                            b1.Property<Guid>("RepairTaskId");
+
+                            b1.Property<string>("Ar")
+                                .IsRequired();
+
+                            b1.Property<string>("En")
+                                .IsRequired();
+
+                            b1.HasKey("RepairTaskId");
+
+                            b1.ToTable("RepairTasks");
+
+                            b1
+                                .ToJson("Name")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RepairTaskId");
+                        });
+
+                    b.Navigation("Name")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MechanicShop.Domain.Workorders.Billing.Invoice", b =>
@@ -600,11 +709,6 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                             b1.Property<int>("LineNumber")
                                 .HasColumnType("integer");
 
-                            b1.Property<string>("Description")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)");
-
                             b1.Property<int>("Quantity")
                                 .HasColumnType("integer");
 
@@ -618,6 +722,37 @@ namespace MechanicShop.Infrastructure.Data.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("InvoiceId");
+
+                            b1.OwnsOne("MechanicShop.Domain.Common.LocalizedText", "Description", b2 =>
+                                {
+                                    b2.Property<Guid>("InvoiceLineItemInvoiceId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<int>("InvoiceLineItemLineNumber")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<string>("Ar")
+                                        .IsRequired()
+                                        .HasMaxLength(2000)
+                                        .HasColumnType("character varying(2000)")
+                                        .HasColumnName("DescriptionAr");
+
+                                    b2.Property<string>("En")
+                                        .IsRequired()
+                                        .HasMaxLength(2000)
+                                        .HasColumnType("character varying(2000)")
+                                        .HasColumnName("DescriptionEn");
+
+                                    b2.HasKey("InvoiceLineItemInvoiceId", "InvoiceLineItemLineNumber");
+
+                                    b2.ToTable("InvoiceLineItems");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("InvoiceLineItemInvoiceId", "InvoiceLineItemLineNumber");
+                                });
+
+                            b1.Navigation("Description")
+                                .IsRequired();
                         });
 
                     b.Navigation("LineItems");

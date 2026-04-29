@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Domain.Workorders.Billing;
 
 using QuestPDF.Fluent;
@@ -152,7 +152,7 @@ public sealed class InvoicePdfGenerator : IInvoicePdfGenerator
                         .Padding(12)
                         .BorderBottom(1)
                         .BorderColor(Colors.Grey.Lighten2)
-                        .Text(item.Description)
+                        .Text(item.Description.En)
                         .FontSize(10)
                         .FontColor(Colors.Grey.Darken3);
 

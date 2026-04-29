@@ -1,6 +1,6 @@
-﻿using MechanicShop.Application.Common.Interfaces;
-using MechanicShop.Application.Features.Labors.Mappers;
-using MechanicShop.Application.Features.RepairTasks.Mappers;
+using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Application.Features.Labors.Dtos;
+using MechanicShop.Application.Features.RepairTasks.Dtos;
 using MechanicShop.Application.Features.Scheduling.Dtos;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Customers.Vehicles;
@@ -14,14 +14,18 @@ namespace MechanicShop.Application.Features.Scheduling.Queries.GetDailyScheduleQ
 
 public class GetDailyScheduleQueryHandler(
     IAppDbContext context,
-    TimeProvider datetime)
+    TimeProvider datetime,
+    ILanguageContext languageContext)
     : IRequestHandler<GetDailyScheduleQuery, Result<ScheduleDto>>
 {
     private readonly IAppDbContext _context = context;
     private readonly TimeProvider _datetime = datetime;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<ScheduleDto>> Handle(GetDailyScheduleQuery query, CancellationToken ct)
     {
+        var lang = _languageContext.Language;
+
         var localStart = query.ScheduleDate.ToDateTime(TimeOnly.MinValue);
         var localEnd = localStart.AddDays(1);
 
@@ -54,7 +58,6 @@ public class GetDailyScheduleQueryHandler(
 
             var woBySpot = workOrders
                 .Where(w => w.Spot == spot)
-
                 .OrderBy(w => w.StartAtUtc)
                 .ToList();
 
@@ -78,9 +81,23 @@ public class GetDailyScheduleQueryHandler(
                             StartAt = wo.StartAtUtc,
                             EndAt = wo.EndAtUtc,
                             Vehicle = FormatVehicleInfo(wo.Vehicle!),
-                            Labor = wo.Labor!.ToDto(),
+                            Labor = wo.Labor is null ? null : new LaborDto
+                            {
+                                LaborId = wo.Labor.Id,
+                                Name = lang == "ar"
+                                    ? wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar
+                                    : wo.Labor.FirstName.En + " " + wo.Labor.LastName.En
+                            },
                             IsOccupied = true,
-                            RepairTasks = [.. wo.RepairTasks.ToList().ConvertAll(rt => rt.ToDto())],
+                            RepairTasks = wo.RepairTasks.Select(rt => new RepairTaskDto
+                            {
+                                RepairTaskId = rt.Id,
+                                Name = lang == "ar" ? rt.Name.Ar : rt.Name.En,
+                                LaborCost = rt.LaborCost,
+                                EstimatedDurationInMins = rt.EstimatedDurationInMins,
+                                TotalCost = rt.TotalCost,
+                                Parts = []
+                            }).ToArray(),
                             WorkOrderLocked = !wo.IsEditable,
                             State = wo.State,
                             IsAvailable = false

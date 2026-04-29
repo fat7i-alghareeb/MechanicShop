@@ -1,11 +1,14 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace MechanicShop.Contracts.Requests.Customers;
 
 public class CreateCustomerRequest
 {
-    [Required(ErrorMessage = "Name is required.")]
-    public string Name { get; set; } = string.Empty;
+    [Required(ErrorMessage = "English name is required.")]
+    public string NameEn { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Arabic name is required.")]
+    public string NameAr { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "PhoneNumber is required.")]
     [RegularExpression(@"^\+?\d{7,15}$", ErrorMessage = "Phone number must be 7–15 digits and may start with '+'.")]

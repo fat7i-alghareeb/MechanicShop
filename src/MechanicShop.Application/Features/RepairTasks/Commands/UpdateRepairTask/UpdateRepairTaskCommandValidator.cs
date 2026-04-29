@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTask;
 
@@ -9,8 +9,12 @@ public class UpdateRepairTaskCommandValidator : AbstractValidator<UpdateRepairTa
         RuleFor(x => x.RepairTaskId)
             .NotEmpty().WithMessage("Repair task ID is required.");
 
-        RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Task name is required.")
+        RuleFor(x => x.NameEn)
+            .NotEmpty().WithMessage("English task name is required.")
+            .MaximumLength(100);
+
+        RuleFor(x => x.NameAr)
+            .NotEmpty().WithMessage("Arabic task name is required.")
             .MaximumLength(100);
 
         RuleFor(x => x.LaborCost)

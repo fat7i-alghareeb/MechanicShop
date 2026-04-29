@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.RepairTasks.Enums;
 
 using MediatR;
@@ -7,7 +7,8 @@ namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTas
 
 public sealed record UpdateRepairTaskCommand(
     Guid RepairTaskId,
-    string Name,
+    string NameEn,
+    string NameAr,
     decimal LaborCost,
     RepairDurationInMinutes EstimatedDurationInMins,
     List<UpdateRepairTaskPartCommand> Parts

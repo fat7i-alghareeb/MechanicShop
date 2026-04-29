@@ -1,17 +1,22 @@
-﻿using MechanicShop.Application.Features.Labors.Dtos;
+using MechanicShop.Application.Features.Labors.Dtos;
 using MechanicShop.Domain.Employees;
 
 namespace MechanicShop.Application.Features.Labors.Mappers;
 
 public static class LaborMapper
 {
-    public static LaborDto ToDto(this Employee employee)
+    public static LaborDto ToDto(this Employee employee, string language = "en")
     {
-        return new LaborDto { LaborId = employee.Id, Name = employee.FullName };
+        var isAr = language == "ar";
+        return new LaborDto
+        {
+            LaborId = employee.Id,
+            Name = employee.FullName(language)
+        };
     }
 
-    public static List<LaborDto> ToDtos(this IEnumerable<Employee> entities)
+    public static List<LaborDto> ToDtos(this IEnumerable<Employee> entities, string language = "en")
     {
-        return [.. entities.Select(l => l.ToDto())];
+        return [.. entities.Select(l => l.ToDto(language))];
     }
 }

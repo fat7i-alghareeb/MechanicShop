@@ -16,13 +16,15 @@ namespace MechanicShop.Application.Features.Customers.Commands.CreateCustomer;
 public class CreateCustomerCommandHandler(
     ILogger<CreateCustomerCommandHandler> logger,
     IAppDbContext context,
-    HybridCache cache
+    HybridCache cache,
+    ILanguageContext languageContext
     )
     : IRequestHandler<CreateCustomerCommand, Result<CustomerDto>>
 {
     private readonly ILogger<CreateCustomerCommandHandler> _logger = logger;
     private readonly IAppDbContext _context = context;
     private readonly HybridCache _cache = cache;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<CustomerDto>> Handle(CreateCustomerCommand command, CancellationToken ct)
     {
@@ -55,7 +57,8 @@ public class CreateCustomerCommandHandler(
 
         var createCustomerResult = Customer.Create(
             Guid.NewGuid(),
-            command.Name.Trim(),
+            command.NameEn.Trim(),
+            command.NameAr.Trim(),
             command.PhoneNumber.Trim(),
             command.Email.Trim(),
             vehicles);
@@ -75,6 +78,15 @@ public class CreateCustomerCommandHandler(
 
         _logger.LogInformation("Customer created successfully. Id: {CustomerId}", createCustomerResult.Value.Id);
 
-        return customer.ToDto();
+        // Resolve the name in the requested language for the response DTO
+        var lang = _languageContext.Language;
+        return new CustomerDto
+        {
+            CustomerId = customer.Id,
+            Name = lang == "ar" ? customer.Name.Ar : customer.Name.En,
+            Email = customer.Email!,
+            PhoneNumber = customer.PhoneNumber!,
+            Vehicles = customer.Vehicles.Select(v => v.ToDto()).ToList()
+        };
     }
 }

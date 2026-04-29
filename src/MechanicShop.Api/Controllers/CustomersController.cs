@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 
 using MechanicShop.Application.Features.Customers.Commands.CreateCustomer;
 using MechanicShop.Application.Features.Customers.Commands.RemoveCustomer;
@@ -39,7 +39,7 @@ public sealed class CustomersController(ISender sender) : ApiController
     public async Task<IActionResult> Get(CancellationToken ct)
     {
         var result = await sender.Send(new GetCustomersQuery(), ct);
-        
+
         return result.Match(
             response => Ok(response),
             Problem);
@@ -78,7 +78,8 @@ public sealed class CustomersController(ISender sender) : ApiController
 
         var result = await sender.Send(
             new CreateCustomerCommand(
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.PhoneNumber,
             request.Email,
             vehicles),
@@ -109,7 +110,8 @@ public sealed class CustomersController(ISender sender) : ApiController
 
         var command = new UpdateCustomerCommand(
             customerId,
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.PhoneNumber,
             request.Email,
             vehicles);

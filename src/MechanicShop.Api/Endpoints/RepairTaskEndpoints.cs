@@ -92,10 +92,11 @@ public static class RepairTaskEndpoints
     private static async Task<IResult> CreateRepairTask(CreateRepairTaskRequest request, ISender sender, CancellationToken ct)
     {
         var parts = request.Parts
-            .ConvertAll(p => new CreateRepairTaskPartCommand(p.Name, p.Cost, p.Quantity));
+            .ConvertAll(p => new CreateRepairTaskPartCommand(p.NameEn, p.NameAr, p.Cost, p.Quantity));
 
         var command = new CreateRepairTaskCommand(
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.LaborCost,
             request.EstimatedDurationInMins is not null ? (RepairDurationInMinutes)request.EstimatedDurationInMins : null,
             parts);
@@ -114,11 +115,12 @@ public static class RepairTaskEndpoints
         CancellationToken ct)
     {
         var parts = request.Parts
-            .ConvertAll(p => new UpdateRepairTaskPartCommand(p.PartId, p.Name, p.Cost, p.Quantity));
+            .ConvertAll(p => new UpdateRepairTaskPartCommand(p.PartId, p.NameEn, p.NameAr, p.Cost, p.Quantity));
 
         var command = new UpdateRepairTaskCommand(
             repairTaskId,
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.LaborCost,
             (RepairDurationInMinutes)request.EstimatedDurationInMins,
             parts);

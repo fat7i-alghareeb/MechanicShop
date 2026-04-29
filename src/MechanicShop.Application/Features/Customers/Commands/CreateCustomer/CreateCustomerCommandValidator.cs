@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace MechanicShop.Application.Features.Customers.Commands.CreateCustomer;
 
@@ -6,8 +6,12 @@ public sealed class CreateCustomerCommandValidator : AbstractValidator<CreateCus
 {
     public CreateCustomerCommandValidator()
     {
-        RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Name is required")
+        RuleFor(x => x.NameEn)
+            .NotEmpty().WithMessage("English name is required.")
+            .MaximumLength(100);
+
+        RuleFor(x => x.NameAr)
+            .NotEmpty().WithMessage("Arabic name is required.")
             .MaximumLength(100);
 
         RuleFor(x => x.Email)

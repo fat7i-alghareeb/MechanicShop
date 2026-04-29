@@ -13,25 +13,29 @@ public class RepairTaskConfiguration : IEntityTypeConfiguration<RepairTask>
 
         builder.Property(rt => rt.Id).ValueGeneratedNever();
 
-        builder.Property(rt => rt.Name)
-               .IsRequired()
-               .HasMaxLength(100);
-
-        builder.Property(w => w.EstimatedDurationInMins).HasConversion<string>().IsRequired();
+        // Name stored as JSONB: {"En":"Engine Oil Change","Ar":"تغيير زيت المحرك"}
+        builder.OwnsOne(rt => rt.Name, name =>
+        {
+            name.ToJson();
+        });
 
         builder.Property(rt => rt.EstimatedDurationInMins)
-       .IsRequired();
+               .HasConversion<string>()
+               .IsRequired();
 
         builder.Property(rt => rt.LaborCost)
                .IsRequired()
                .HasColumnType("decimal(18,2)");
 
-        builder.HasMany(c => c.Parts)
-           .WithOne()
-           .HasForeignKey("RepairTaskId")
-           .OnDelete(DeleteBehavior.Cascade);
+        // Computed property — not persisted
+        builder.Ignore(rt => rt.TotalCost);
 
-        builder.Navigation(c => c.Parts)
-            .UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(rt => rt.Parts)
+               .WithOne()
+               .HasForeignKey("RepairTaskId")
+               .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(rt => rt.Parts)
+               .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

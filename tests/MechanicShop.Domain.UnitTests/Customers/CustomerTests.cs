@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Customers;
 using MechanicShop.Domain.Customers.Vehicles;
 using MechanicShop.Domain.RepairTasks.Parts;
@@ -14,12 +14,13 @@ public class CustomerTests
     public void CreateCustomer_ShouldSucceed_WithValidData()
     {
         var id = Guid.NewGuid();
-        const string name = "Customer #1";
+        const string nameEn = "Customer #1";
+        const string nameAr = "عميل رقم ١";
         const string phoneNumber = "5555555555";
         const string email = "customer01@localhost";
         List<Vehicle> vehicles = [VehicleFactory.CreateVehicle().Value];
 
-        var result = CustomerFactory.CreateCustomer(id: id, name: name, phoneNumber: phoneNumber, email: email, vehicles: vehicles);
+        var result = CustomerFactory.CreateCustomer(id: id, nameEn: nameEn, nameAr: nameAr, phoneNumber: phoneNumber, email: email, vehicles: vehicles);
 
         Assert.True(result.IsSuccess);
 
@@ -27,7 +28,7 @@ public class CustomerTests
         Assert.IsType<Customer>(customer);
         Assert.NotNull(customer);
         Assert.Equal(id, customer.Id);
-        Assert.Equal(name, customer.Name);
+        Assert.Equal(nameEn, customer.Name.En);
         Assert.Equal(phoneNumber, customer.PhoneNumber);
         Assert.Equal(email, customer.Email);
         Assert.Single(customer.Vehicles);
@@ -38,7 +39,7 @@ public class CustomerTests
     [InlineData("   ")]
     public void CreateCustomer_ShouldFail_WhenNameInvalid(string? invalidName)
     {
-        var result = CustomerFactory.CreateCustomer(name: invalidName);
+        var result = CustomerFactory.CreateCustomer(nameEn: invalidName);
         Assert.True(result.IsError);
     }
 
@@ -76,7 +77,7 @@ public class CustomerTests
     {
         var customer = CustomerFactory.CreateCustomer().Value;
 
-        var result = customer.Update("Updated Name", "updated@email.com", "1234567890");
+        var result = customer.Update("Updated Name", "اسم محدث", "updated@email.com", "1234567890");
 
         Assert.True(result.IsSuccess);
         Assert.Equal(Result.Updated, result.Value);
@@ -87,7 +88,7 @@ public class CustomerTests
     {
         var customer = CustomerFactory.CreateCustomer().Value;
 
-        var result = customer.Update(string.Empty, "newEmail@localhost", "123-1232");
+        var result = customer.Update(string.Empty, "اسم", "newEmail@localhost", "123-1232");
 
         Assert.True(result.IsError);
     }
@@ -97,7 +98,7 @@ public class CustomerTests
     {
         var customer = CustomerFactory.CreateCustomer().Value;
 
-        var result = customer.Update("New name", "newEmail@localhost", string.Empty);
+        var result = customer.Update("New name", "اسم جديد", "newEmail@localhost", string.Empty);
 
         Assert.True(result.IsError);
     }
@@ -107,7 +108,7 @@ public class CustomerTests
     {
         var customer = CustomerFactory.CreateCustomer().Value;
 
-        var result = customer.Update("New name", string.Empty, "123-1232");
+        var result = customer.Update("New name", "اسم", string.Empty, "123-1232");
 
         Assert.True(result.IsError);
     }

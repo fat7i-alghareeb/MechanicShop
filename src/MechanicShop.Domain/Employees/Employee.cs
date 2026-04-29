@@ -6,18 +6,25 @@ namespace MechanicShop.Domain.Employees;
 
 public sealed class Employee : AuditableEntity
 {
-    public string FirstName { get; }
-    public string LastName { get; }
-    public Role Role { get; }
-    public string FullName => $"{FirstName} {LastName}";
+    public LocalizedText FirstName { get; private set; } = null!;
+    public LocalizedText LastName { get; private set; } = null!;
 
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+    public Role Role { get; private set; }
+
+    // Resolved full name for the requested language (not persisted)
+    public string FullName(string lang) =>
+        lang == "ar"
+            ? $"{FirstName.Ar} {LastName.Ar}"
+            : $"{FirstName.En} {LastName.En}";
+
+#pragma warning disable CS8618
 
     private Employee()
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
     { }
 
-    private Employee(Guid id, string firstName, string lastName, Role role)
+#pragma warning restore CS8618
+
+    private Employee(Guid id, LocalizedText firstName, LocalizedText lastName, Role role)
         : base(id)
     {
         FirstName = firstName;
@@ -25,19 +32,29 @@ public sealed class Employee : AuditableEntity
         Role = role;
     }
 
-    public static Result<Employee> Create(Guid id, string firstName, string lastName, Role role)
+    public static Result<Employee> Create(Guid id, string firstNameEn, string firstNameAr, string lastNameEn, string lastNameAr, Role role)
     {
         if (id == Guid.Empty)
         {
             return EmployeeErrors.IdRequired;
         }
 
-        if (string.IsNullOrWhiteSpace(firstName))
+        if (string.IsNullOrWhiteSpace(firstNameEn))
         {
             return EmployeeErrors.FirstNameRequired;
         }
 
-        if (string.IsNullOrWhiteSpace(lastName))
+        if (string.IsNullOrWhiteSpace(firstNameAr))
+        {
+            return EmployeeErrors.FirstNameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(lastNameEn))
+        {
+            return EmployeeErrors.LastNameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(lastNameAr))
         {
             return EmployeeErrors.LastNameRequired;
         }
@@ -47,6 +64,10 @@ public sealed class Employee : AuditableEntity
             return EmployeeErrors.RoleInvalid;
         }
 
-        return new Employee(id, firstName.Trim(), lastName.Trim(), role);
+        return new Employee(
+            id,
+            new LocalizedText(firstNameEn.Trim(), firstNameAr.Trim()),
+            new LocalizedText(lastNameEn.Trim(), lastNameAr.Trim()),
+            role);
     }
 }

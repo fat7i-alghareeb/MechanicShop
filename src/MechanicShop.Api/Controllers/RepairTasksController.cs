@@ -1,4 +1,4 @@
-﻿using Asp.Versioning;
+using Asp.Versioning;
 
 using MechanicShop.Application.Features.RepairTasks.Commands.CreateRepairTask;
 using MechanicShop.Application.Features.RepairTasks.Commands.RemoveRepairTask;
@@ -70,11 +70,11 @@ public sealed class RepairTasksController(ISender sender) : ApiController
     public async Task<IActionResult> Create([FromBody] CreateRepairTaskRequest request, CancellationToken ct)
     {
         var parts = request.Parts
-        .ConvertAll(p => new CreateRepairTaskPartCommand(p.Name, p.Cost, p.Quantity))
-;
+        .ConvertAll(p => new CreateRepairTaskPartCommand(p.NameEn, p.NameAr, p.Cost, p.Quantity));
 
         var command = new CreateRepairTaskCommand(
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.LaborCost,
             request.EstimatedDurationInMins is not null ? (RepairDurationInMinutes)request.EstimatedDurationInMins : null,
             parts);
@@ -99,12 +99,12 @@ public sealed class RepairTasksController(ISender sender) : ApiController
     public async Task<IActionResult> Update(Guid repairTaskId, [FromBody] UpdateRepairTaskRequest request, CancellationToken ct)
     {
         var parts = request.Parts
-            .ConvertAll(p => new UpdateRepairTaskPartCommand(p.PartId, p.Name, p.Cost, p.Quantity))
-;
+            .ConvertAll(p => new UpdateRepairTaskPartCommand(p.PartId, p.NameEn, p.NameAr, p.Cost, p.Quantity));
 
         var command = new UpdateRepairTaskCommand(
             repairTaskId,
-            request.Name,
+            request.NameEn,
+            request.NameAr,
             request.LaborCost,
             (RepairDurationInMinutes)request.EstimatedDurationInMins,
             parts);

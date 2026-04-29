@@ -1,17 +1,18 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common;
+using MechanicShop.Domain.Common.Results;
 
 namespace MechanicShop.Domain.Workorders.Billing;
 
 public sealed class InvoiceLineItem
 {
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+#pragma warning disable CS8618
 
     private InvoiceLineItem()
     { }
 
-#pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
+#pragma warning restore CS8618
 
-    private InvoiceLineItem(Guid invoiceId, int lineNumber, string description, int quantity, decimal unitPrice)
+    private InvoiceLineItem(Guid invoiceId, int lineNumber, LocalizedText description, int quantity, decimal unitPrice)
     {
         InvoiceId = invoiceId;
         LineNumber = lineNumber;
@@ -22,7 +23,7 @@ public sealed class InvoiceLineItem
 
     public Guid InvoiceId { get; }
     public int LineNumber { get; }
-    public string Description { get; }
+    public LocalizedText Description { get; private set; } = null!;
     public int Quantity { get; }
     public decimal UnitPrice { get; }
     public decimal LineTotal => Quantity * UnitPrice;
@@ -30,7 +31,8 @@ public sealed class InvoiceLineItem
     public static Result<InvoiceLineItem> Create(
         Guid invoiceId,
         int lineNumber,
-        string description,
+        string descriptionEn,
+        string descriptionAr,
         int quantity,
         decimal unitPrice)
     {
@@ -44,7 +46,12 @@ public sealed class InvoiceLineItem
             return InvoiceLineItemErrors.LineNumberInvalid;
         }
 
-        if (string.IsNullOrWhiteSpace(description))
+        if (string.IsNullOrWhiteSpace(descriptionEn))
+        {
+            return InvoiceLineItemErrors.DescriptionRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(descriptionAr))
         {
             return InvoiceLineItemErrors.DescriptionRequired;
         }
@@ -59,6 +66,6 @@ public sealed class InvoiceLineItem
             return InvoiceLineItemErrors.UnitPriceInvalid;
         }
 
-        return new InvoiceLineItem(invoiceId, lineNumber, description.Trim(), quantity, unitPrice);
+        return new InvoiceLineItem(invoiceId, lineNumber, new LocalizedText(descriptionEn.Trim(), descriptionAr.Trim()), quantity, unitPrice);
     }
 }

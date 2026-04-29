@@ -7,7 +7,8 @@ namespace MechanicShop.Domain.RepairTasks;
 
 public sealed class RepairTask : AuditableEntity
 {
-    public string Name { get; private set; }
+    public LocalizedText Name { get; private set; } = null!;
+
     public decimal LaborCost { get; private set; }
     public RepairDurationInMinutes EstimatedDurationInMins { get; private set; }
 
@@ -22,7 +23,7 @@ public sealed class RepairTask : AuditableEntity
 
 #pragma warning restore CS8618
 
-    private RepairTask(Guid id, string name, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins, List<Part> parts)
+    private RepairTask(Guid id, LocalizedText name, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins, List<Part> parts)
         : base(id)
     {
         Name = name;
@@ -31,9 +32,14 @@ public sealed class RepairTask : AuditableEntity
         _parts = parts;
     }
 
-    public static Result<RepairTask> Create(Guid id, string name, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins, List<Part> parts)
+    public static Result<RepairTask> Create(Guid id, string nameEn, string nameAr, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins, List<Part> parts)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return RepairTaskErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return RepairTaskErrors.NameRequired;
         }
@@ -48,7 +54,7 @@ public sealed class RepairTask : AuditableEntity
             return RepairTaskErrors.DurationInvalid;
         }
 
-        return new RepairTask(id, name.Trim(), laborCost, estimatedDurationInMins, parts);
+        return new RepairTask(id, new LocalizedText(nameEn.Trim(), nameAr.Trim()), laborCost, estimatedDurationInMins, parts);
     }
 
     public Result<Updated> UpsertParts(List<Part> incomingParts)
@@ -64,7 +70,7 @@ public sealed class RepairTask : AuditableEntity
             }
             else
             {
-                var updatePartResult = existing.Update(incoming.Name, incoming.Cost, incoming.Quantity);
+                var updatePartResult = existing.Update(incoming.Name.En, incoming.Name.Ar, incoming.Cost, incoming.Quantity);
                 if (updatePartResult.IsError)
                 {
                     return updatePartResult.Errors;
@@ -75,9 +81,14 @@ public sealed class RepairTask : AuditableEntity
         return Result.Updated;
     }
 
-    public Result<Updated> Update(string name, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins)
+    public Result<Updated> Update(string nameEn, string nameAr, decimal laborCost, RepairDurationInMinutes estimatedDurationInMins)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return RepairTaskErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return RepairTaskErrors.NameRequired;
         }
@@ -92,7 +103,7 @@ public sealed class RepairTask : AuditableEntity
             return RepairTaskErrors.DurationInvalid;
         }
 
-        Name = name.Trim();
+        Name = new LocalizedText(nameEn.Trim(), nameAr.Trim());
         LaborCost = laborCost;
         EstimatedDurationInMins = estimatedDurationInMins;
 

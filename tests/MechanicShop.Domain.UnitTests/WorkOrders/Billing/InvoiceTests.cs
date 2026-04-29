@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.Workorders.Billing;
+using MechanicShop.Domain.Workorders.Billing;
 using MechanicShop.Tests.Common;
 using MechanicShop.Tests.Common.Billing;
 
@@ -15,7 +15,7 @@ public class InvoiceTests()
         var workOrderId = Guid.NewGuid();
         var items = new List<InvoiceLineItem>
         {
-            InvoiceLineItem.Create(Guid.NewGuid(), 1, "Oil Change", 2, 50).Value
+            InvoiceLineItem.Create(Guid.NewGuid(), 1, "Oil Change", "تغيير الزيت", 2, 50).Value
         };
         var time = new FakeTimeProvider();
         time.SetUtcNow(DateTimeOffset.Parse("2024-01-01T00:00:00Z"));

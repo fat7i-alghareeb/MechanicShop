@@ -63,6 +63,7 @@ src/ECommerceApp.Domain/
 │   ├── AuditableEntity.cs
 │   ├── DomainEvent.cs
 │   ├── Entity.cs
+│   ├── LocalizedText.cs
 │   └── Results/
 │       ├── Abstractions/
 │       │   └── IResult.cs
@@ -346,22 +347,27 @@ Any codebase submission attempting to corrupt the sanctity of the Domain Layer w
    - **Why it's rejected:** Any external service can call `.Add()` or `.Clear()`, violating aggregate boundaries.
    - **The Right Way:** `private readonly List<OrderLineItem> _lineItems = []; public IEnumerable<OrderLineItem> LineItems => _lineItems.AsReadOnly();`
 
-4. 🚨 **Domain Instantiation Bypassing Validation:**
+4. 🚨 **Bilingual String Pollution (Separate Columns):**
+   - **The Wrong Way:** `public string NameEn { get; set; } public string NameAr { get; set; }`
+   - **Why it's rejected:** It pollutes the database table with redundant columns and makes the model inflexible.
+   - **The Right Way:** Use the `LocalizedText` Value Object: `public LocalizedText Name { get; private set; }`.
+
+5. 🚨 **Domain Instantiation Bypassing Validation:**
    - **The Wrong Way:** Utilizing a `public Order(...)` constructor. Constructors cannot easily perform asynchronous work and usually cannot gracefully return a `Result<T>` struct (they return the object itself).
    - **Why it's rejected:** It leads to exceptions being thrown during `new` operations.
    - **The Right Way:** Enforcing a `private Order(...)` constructor combined with a `public static Result<Order> Create(...)` factory.
 
-5. 🚨 **Infrastructure / Third-Party Imports:**
+6. 🚨 **Infrastructure / Third-Party Imports:**
    - **The Wrong Way:** `using Microsoft.EntityFrameworkCore;`, `using AutoMapper;`, `using MediatR;` (except for `INotification` abstractions) appearing _anywhere_ in the Domain project files.
    - **Why it's rejected:** The Domain must survive if the technology stack is replaced.
    - **The Right Way:** Data access configuration, mapping, and annotations must occur in the Infrastructure layer exclusively, utilizing separate `IEntityTypeConfiguration<T>` implementations for EF Core.
 
-6. 🚨 **Primitive Obsession & Magic Strings / Numbers:**
+7. 🚨 **Primitive Obsession & Magic Strings / Numbers:**
    - **The Wrong Way:** `if (orderStatus == "Complete")` or `if (type == 1)`
    - **Why it's rejected:** String comparisons are brittle, prone to typos, and impossible to safely refactor. Integer types lack descriptive context.
    - **The Right Way:** `if (State == OrderState.Completed)`. Always use typed `enums` or strongly-typed Value Objects.
 
-7. 🚨 **Fetching Data Inside Aggregates:**
+8. 🚨 **Fetching Data Inside Aggregates:**
    - **The Wrong Way:** Injecting a repository directly into a Domain Entity to check a database state.
    - **Why it's rejected:** Entities are meant to exist in memory freely. They shouldn't be orchestrating asynchronous IO operations.
    - **The Right Way:** Perform the data lookup in the Application Layer (Command Handler) and pass the retrieved primitive value into the entity's behavior method.
@@ -400,6 +406,38 @@ Relying on standard primitives (`string`, `decimal`, `int`) to represent complex
 
 - **Immutability:** Once created, a Value Object cannot be altered. To change it, you must replace it entirely.
 - **Structural Equality:** Two Value Objects are equal if, and only if, all their internal properties match exactly.
+
+#### The "Right Way" Example: LocalizedText (Bilingual Strings)
+
+The `LocalizedText` Value Object is the mandated carrier for all translatable fields (Names, Descriptions). It ensures English and Arabic versions are always coupled and stored atomically in JSONB.
+
+```csharp
+namespace MechanicShop.Domain.Common;
+
+public sealed class LocalizedText
+{
+    public LocalizedText(string en, string ar)
+    {
+        En = en;
+        Ar = ar;
+    }
+
+    // Parameterless constructor required by EF Core for JSONB materialization
+    private LocalizedText()
+    {
+        En = string.Empty;
+        Ar = string.Empty;
+    }
+
+    public string En { get; private set; }
+
+    public string Ar { get; private set; }
+}
+```
+
+**Bilingual Rule**: All translatable string fields on entities MUST use `LocalizedText`. Raw `string` properties for bilingual text (e.g., `NameEn`) are a PR rejection criterion.
+
+---
 
 #### The "Right Way" Example: Address Value Object
 
@@ -558,7 +596,7 @@ public class OrderTests
         // Simulating the internal transition to Shipped to test the invariant guard
         order.Ship();
         // Simulating the internal transition to Shipped to test the invariant guard
-        order.Ship(); 
+        order.Ship();
 
         // Act
         var cancelResult = order.Cancel();

@@ -1,15 +1,18 @@
-﻿using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Common.Results;
 
 namespace MechanicShop.Domain.RepairTasks.Parts;
 
 public static class PartErrors
 {
-    public static readonly Error NameRequired =
-        Error.Validation("Part.Name.Required", "Part name is required.");
+    public static readonly Error NameRequired = Error.Validation(
+        code: "Part.Name.Required",
+        description: "Part name (both English and Arabic) is required.");
 
-    public static readonly Error CostInvalid =
-        Error.Validation("Part.Cost.Invalid", "Part cost must be between 1 and 10,000.");
+    public static readonly Error CostInvalid = Error.Validation(
+        code: "Part.Cost.Invalid",
+        description: "Part cost must be greater than zero and not exceed 10,000.");
 
-    public static readonly Error QuantityInvalid =
-        Error.Validation("Part.Quantity.Invalid", "Quantity must be between 1 and 10.");
+    public static readonly Error QuantityInvalid = Error.Validation(
+        code: "Part.Quantity.Invalid",
+        description: "Part quantity must be between 1 and 10.");
 }

@@ -1,24 +1,47 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Customers.Dtos;
-using MechanicShop.Application.Features.Customers.Mappers;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace MechanicShop.Application.Features.Customers.Queries.GetCustomers;
 
-public class GetCustomersQueryHandler(IAppDbContext context
-    )
+public class GetCustomersQueryHandler(
+    ILogger<GetCustomersQueryHandler> logger,
+    IAppDbContext context,
+    ILanguageContext languageContext)
     : IRequestHandler<GetCustomersQuery, Result<List<CustomerDto>>>
 {
+    private readonly ILogger<GetCustomersQueryHandler> _logger = logger;
     private readonly IAppDbContext _context = context;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<List<CustomerDto>>> Handle(GetCustomersQuery query, CancellationToken ct)
     {
-        var customers = await _context.Customers.Include(c => c.Vehicles).AsNoTracking().ToListAsync(ct);
+        var lang = _languageContext.Language;
 
-        return customers.ToDtos();
+        _logger.LogInformation(
+            "[Projection] {QueryName} — Language='{Language}'. " +
+            "PostgreSQL will extract Name->>''{JsonKey}'' from the JSONB column. Full bilingual load: DISABLED.",
+            nameof(GetCustomersQuery), lang, lang == "ar" ? "Ar" : "En");
+
+        // SQL-level projection: EF Core translates Name.Ar/Name.En to PostgreSQL Name->>'Ar' / Name->>'En'
+        var customers = await _context.Customers
+            .AsNoTracking()
+            .Select(c => new CustomerDto
+            {
+                CustomerId = c.Id,
+                Name = lang == "ar" ? c.Name.Ar : c.Name.En,
+                Email = c.Email!,
+                PhoneNumber = c.PhoneNumber!,
+                Vehicles = c.Vehicles.Select(v => new VehicleDto(
+                    v.Id, v.Make!, v.Model!, v.Year, v.LicensePlate!)).ToList()
+            })
+            .ToListAsync(ct);
+
+        return customers;
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 
 using MechanicShop.Domain.RepairTasks;
 using MechanicShop.Domain.RepairTasks.Enums;
@@ -15,7 +15,8 @@ public class RepairTaskTests
     public void Create_WithValidData_ShouldSucceed()
     {
         var id = Guid.NewGuid();
-        const string name = "SomeTask";
+        const string nameEn = "SomeTask";
+        const string nameAr = "مهمة ما";
         const decimal laborCost = 100m;
         const decimal partCost = 50m;
         const int partQuantity = 1;
@@ -27,7 +28,8 @@ public class RepairTaskTests
         var result =
             RepairTask.Create(
                     id: id,
-                    name: name,
+                    nameEn: nameEn,
+                    nameAr: nameAr,
                     laborCost: laborCost,
                     estimatedDurationInMins: estimatedDurationInMin,
                     parts: parts);
@@ -37,7 +39,7 @@ public class RepairTaskTests
         var task = result.Value;
 
         Assert.Equal(id, task.Id);
-        Assert.Equal(name, task.Name);
+        Assert.Equal(nameEn, task.Name.En);
         Assert.Equal(laborCost, task.LaborCost);
         Assert.Equal(estimatedDurationInMin, task.EstimatedDurationInMins);
         Assert.Single(task.Parts);
@@ -47,11 +49,12 @@ public class RepairTaskTests
     [Fact]
     public void Create_WithEmptyName_ShouldFail()
     {
-        const string name = " ";
+        const string nameEn = " ";
 
         var result = RepairTask.Create(
                     id: Guid.NewGuid(),
-                    name: name,
+                    nameEn: nameEn,
+                    nameAr: "مهمة",
                     laborCost: 100,
                     estimatedDurationInMins: RepairDurationInMinutes.Min30,
                     parts: [PartFactory.CreatePart().Value]);
@@ -68,7 +71,8 @@ public class RepairTaskTests
 
         var result = RepairTask.Create(
                     id: Guid.NewGuid(),
-                    name: "Brake Inspection",
+                    nameEn: "Brake Inspection",
+                    nameAr: "فحص الفرامل",
                     laborCost: laborCost,
                     estimatedDurationInMins: RepairDurationInMinutes.Min30,
                     parts: [PartFactory.CreatePart().Value]);
@@ -85,7 +89,8 @@ public class RepairTaskTests
 
         var result = RepairTask.Create(
             id: Guid.NewGuid(),
-            name: "Brake Inspection",
+            nameEn: "Brake Inspection",
+            nameAr: "فحص الفرامل",
             laborCost: 100,
             estimatedDurationInMins: invalidDurationValue,
             parts: [PartFactory.CreatePart().Value]);
@@ -111,15 +116,15 @@ public class RepairTaskTests
     public void UpsertParts_UpdatesExistingPart_WhenExisting()
     {
         var id = Guid.NewGuid();
-        var original = PartFactory.CreatePart(id: id, name: "Old", cost: 10, quantity: 2).Value;
+        var original = PartFactory.CreatePart(id: id, nameEn: "Old", nameAr: "قديم", cost: 10, quantity: 2).Value;
         var task = RepairTaskFactory.CreateRepairTask(parts: [original]).Value;
-        var incoming = PartFactory.CreatePart(id: id, name: "New", cost: 20, quantity: 5).Value;
+        var incoming = PartFactory.CreatePart(id: id, nameEn: "New", nameAr: "جديد", cost: 20, quantity: 5).Value;
 
         var result = task.UpsertParts([incoming]);
 
         Assert.True(result.IsSuccess);
         var updated = task.Parts.First(p => p.Id == id);
-        Assert.Equal("New", updated.Name);
+        Assert.Equal("New", updated.Name.En);
         Assert.Equal(20m, updated.Cost);
         Assert.Equal(5, updated.Quantity);
     }
@@ -142,24 +147,24 @@ public class RepairTaskTests
     {
         var task = RepairTaskFactory.CreateRepairTask().Value;
 
-        var result = task.Update("Valid", 123m, RepairDurationInMinutes.Min30);
+        var result = task.Update("Valid", "صالح", 123m, RepairDurationInMinutes.Min30);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal("Valid", task.Name);
+        Assert.Equal("Valid", task.Name.En);
         Assert.Equal(123m, task.LaborCost);
         Assert.Equal(RepairDurationInMinutes.Min30, task.EstimatedDurationInMins);
     }
 
     [Theory]
-    [InlineData("", 1, RepairDurationInMinutes.Min30, false)]
-    [InlineData("  ", 1, RepairDurationInMinutes.Min30, false)]
-    [InlineData("Name", 0, RepairDurationInMinutes.Min30, false)]
-    [InlineData("Name", 10001, RepairDurationInMinutes.Min30, false)]
-    public void Update_ShouldReturnError_ForInvalidNameOrCost(string name, decimal cost, RepairDurationInMinutes dur, bool expected)
+    [InlineData("", "عربي", 1, RepairDurationInMinutes.Min30, false)]
+    [InlineData("  ", "عربي", 1, RepairDurationInMinutes.Min30, false)]
+    [InlineData("Name", "عربي", 0, RepairDurationInMinutes.Min30, false)]
+    [InlineData("Name", "عربي", 10001, RepairDurationInMinutes.Min30, false)]
+    public void Update_ShouldReturnError_ForInvalidNameOrCost(string nameEn, string nameAr, decimal cost, RepairDurationInMinutes dur, bool expected)
     {
         var task = RepairTaskFactory.CreateRepairTask().Value;
 
-        var result = task.Update(name, cost, dur);
+        var result = task.Update(nameEn, nameAr, cost, dur);
 
         Assert.Equal(expected, result.IsSuccess);
     }
@@ -170,7 +175,7 @@ public class RepairTaskTests
         var task = RepairTaskFactory.CreateRepairTask().Value;
         const RepairDurationInMinutes invalid = (RepairDurationInMinutes)999;
 
-        var result = task.Update("Name", 1m, invalid);
+        var result = task.Update("Name", "اسم", 1m, invalid);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(RepairTaskErrors.DurationInvalid.Code, result.TopError.Code);

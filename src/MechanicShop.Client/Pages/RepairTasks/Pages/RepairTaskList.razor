@@ -1,4 +1,4 @@
-﻿@page "/repair-tasks"
+@page "/repair-tasks"
 @attribute [Authorize]
 <div class="container-fluid py-4">
     <!-- Header Section -->
@@ -177,10 +177,15 @@
         <EditForm Model="newTaskRequest" OnValidSubmit="SaveTask">
             <ObjectGraphDataAnnotationsValidator />
             <div class="row g-3">
-                <div class="col-12">
-                    <label class="form-label">Task Name <span class="text-danger">*</span></label>
-                    <InputText class="form-control" @bind-Value="newTaskRequest.Name" />
-                    <ValidationMessage For="@(() => newTaskRequest.Name)" class="text-danger small" />
+                <div class="col-md-6">
+                    <label class="form-label">English Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="newTaskRequest.NameEn" placeholder="e.g. Engine Oil Change" />
+                    <ValidationMessage For="@(() => newTaskRequest.NameEn)" class="text-danger small" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Arabic Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="newTaskRequest.NameAr" placeholder="مثال: تغيير زيت المحرك" dir="rtl" />
+                    <ValidationMessage For="@(() => newTaskRequest.NameAr)" class="text-danger small" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Labor Cost <span class="text-danger">*</span></label>
@@ -230,10 +235,15 @@
                     {
                         var index = i;
                         <div class="row g-3 mb-2">
-                            <div class="col-md-6">
-                                <InputText class="form-control" @bind-Value="newTaskRequest.Parts[index].Name"
-                                    placeholder="Enter part name" />
-                                <ValidationMessage For="@(() => newTaskRequest.Parts[index].Name)" class="text-danger small" />
+                            <div class="col-md-4">
+                                <InputText class="form-control" @bind-Value="newTaskRequest.Parts[index].NameEn"
+                                    placeholder="Part name (English)" />
+                                <ValidationMessage For="@(() => newTaskRequest.Parts[index].NameEn)" class="text-danger small" />
+                            </div>
+                            <div class="col-md-2">
+                                <InputText class="form-control" @bind-Value="newTaskRequest.Parts[index].NameAr"
+                                    placeholder="اسم القطعة" dir="rtl" />
+                                <ValidationMessage For="@(() => newTaskRequest.Parts[index].NameAr)" class="text-danger small" />
                             </div>
                             <div class="col-md-3">
                                 <div class="input-group">
@@ -273,10 +283,15 @@
         <EditForm Model="updateTaskRequest" OnValidSubmit="SaveTask">
             <ObjectGraphDataAnnotationsValidator />
             <div class="row g-3">
-                <div class="col-12">
-                    <label class="form-label">Task Name <span class="text-danger">*</span></label>
-                    <InputText class="form-control" @bind-Value="updateTaskRequest.Name" />
-                    <ValidationMessage For="@(() => updateTaskRequest.Name)" class="text-danger small" />
+                <div class="col-md-6">
+                    <label class="form-label">English Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="updateTaskRequest.NameEn" placeholder="e.g. Engine Oil Change" />
+                    <ValidationMessage For="@(() => updateTaskRequest.NameEn)" class="text-danger small" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Arabic Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="updateTaskRequest.NameAr" placeholder="مثال: تغيير زيت المحرك" dir="rtl" />
+                    <ValidationMessage For="@(() => updateTaskRequest.NameAr)" class="text-danger small" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Labor Cost <span class="text-danger">*</span></label>
@@ -326,10 +341,15 @@
                     {
                         var index = i;
                         <div class="row g-3 mb-2">
-                            <div class="col-md-6">
-                                <InputText class="form-control" @bind-Value="updateTaskRequest.Parts[index].Name"
-                                    placeholder="Enter part name" />
-                                <ValidationMessage For="@(() => updateTaskRequest.Parts[index].Name)" class="text-danger small" />
+                            <div class="col-md-4">
+                                <InputText class="form-control" @bind-Value="updateTaskRequest.Parts[index].NameEn"
+                                    placeholder="Part name (English)" />
+                                <ValidationMessage For="@(() => updateTaskRequest.Parts[index].NameEn)" class="text-danger small" />
+                            </div>
+                            <div class="col-md-2">
+                                <InputText class="form-control" @bind-Value="updateTaskRequest.Parts[index].NameAr"
+                                    placeholder="اسم القطعة" dir="rtl" />
+                                <ValidationMessage For="@(() => updateTaskRequest.Parts[index].NameAr)" class="text-danger small" />
                             </div>
                             <div class="col-md-3">
                                 <div class="input-group">
@@ -460,13 +480,15 @@
         editingTaskId = task.RepairTaskId;
         updateTaskRequest = new UpdateRepairTaskRequest
         {
-            Name = task.Name,
+            NameEn = task.Name,   // server returns language-resolved name
+            NameAr = task.Name,   // user should fill Arabic on edit
             LaborCost = task.LaborCost,
             EstimatedDurationInMins = task.EstimatedDurationInMins,
             Parts = task.Parts.Select(p => new UpdateRepairTaskPartRequest
             {
                 PartId = p.PartId,
-                Name = p.Name,
+                NameEn = p.Name,   // server returns language-resolved name
+                NameAr = p.Name,   // user should fill Arabic on edit
                 Cost = p.Cost,
                 Quantity = p.Quantity
             }).ToList()
@@ -486,11 +508,11 @@
     {
         if (!isEditMode)
         {
-            newTaskRequest.Parts.Add(new CreateRepairTaskPartRequest { Name = "", Cost = 0, Quantity = 1 });
+            newTaskRequest.Parts.Add(new CreateRepairTaskPartRequest { NameEn = "", NameAr = "", Cost = 0, Quantity = 1 });
         }
         else
         {
-            updateTaskRequest.Parts.Add(new UpdateRepairTaskPartRequest { Name = "", Cost = 0, Quantity = 1 });
+            updateTaskRequest.Parts.Add(new UpdateRepairTaskPartRequest { NameEn = "", NameAr = "", Cost = 0, Quantity = 1 });
         }
     }
 

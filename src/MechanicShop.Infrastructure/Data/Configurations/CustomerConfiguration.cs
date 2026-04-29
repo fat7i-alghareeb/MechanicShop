@@ -11,9 +11,11 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     {
         builder.HasKey(c => c.Id);
 
-        builder.Property(c => c.Name)
-               .IsRequired()
-               .HasMaxLength(150);
+        // Bilingual name stored as a single JSONB column: {"En":"...","Ar":"..."}
+        builder.OwnsOne(c => c.Name, name =>
+        {
+            name.ToJson();
+        });
 
         builder.Property(c => c.PhoneNumber)
                 .IsRequired()
@@ -25,6 +27,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.HasMany(c => c.Vehicles).WithOne().HasForeignKey(v => v.CustomerId);
 
         builder.Navigation(c => c.Vehicles)
-       .UsePropertyAccessMode(PropertyAccessMode.Field);
+               .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

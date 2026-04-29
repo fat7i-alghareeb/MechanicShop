@@ -16,22 +16,25 @@ namespace MechanicShop.Application.Features.RepairTasks.Commands.CreateRepairTas
 public class CreateRepairTaskCommandHandler(
     ILogger<CreateRepairTaskCommandHandler> logger,
     IAppDbContext context,
-    HybridCache cache
+    HybridCache cache,
+    ILanguageContext languageContext
     )
     : IRequestHandler<CreateRepairTaskCommand, Result<RepairTaskDto>>
 {
     private readonly ILogger<CreateRepairTaskCommandHandler> _logger = logger;
     private readonly IAppDbContext _context = context;
     private readonly HybridCache _cache = cache;
+    private readonly ILanguageContext _languageContext = languageContext;
 
     public async Task<Result<RepairTaskDto>> Handle(CreateRepairTaskCommand command, CancellationToken ct)
     {
+        // Check for duplicate English name (primary identifier)
         var nameExists = await _context.RepairTasks
-           .AnyAsync(p => EF.Functions.Like(p.Name, command.Name), ct);
+           .AnyAsync(p => EF.Functions.Like(p.Name.En, command.NameEn), ct);
 
         if (nameExists)
         {
-            _logger.LogWarning("Duplicate part name '{PartName}'.", command.Name);
+            _logger.LogWarning("Duplicate repair task name '{NameEn}'.", command.NameEn);
 
             return RepairTaskErrors.DuplicateName;
         }
@@ -40,7 +43,7 @@ public class CreateRepairTaskCommandHandler(
 
         foreach (var p in command.Parts)
         {
-            var partResult = Part.Create(Guid.NewGuid(), p.Name, p.Cost, p.Quantity);
+            var partResult = Part.Create(Guid.NewGuid(), p.NameEn, p.NameAr, p.Cost, p.Quantity);
 
             if (partResult.IsError)
             {
@@ -52,7 +55,8 @@ public class CreateRepairTaskCommandHandler(
 
         var createRepairTaskResult = RepairTask.Create(
                     id: Guid.NewGuid(),
-                    name: command.Name!,
+                    nameEn: command.NameEn!,
+                    nameAr: command.NameAr!,
                     laborCost: command.LaborCost,
                     estimatedDurationInMins: command.EstimatedDurationInMins!.Value,
                     parts: parts);
@@ -70,6 +74,8 @@ public class CreateRepairTaskCommandHandler(
 
         await _cache.RemoveByTagAsync("repair-task", ct);
 
-        return repairTask.ToDto();
+        // Return DTO with language-resolved name
+        var lang = _languageContext.Language;
+        return repairTask.ToDto(lang);
     }
 }

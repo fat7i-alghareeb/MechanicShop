@@ -9,7 +9,8 @@ namespace MechanicShop.Domain.Customers;
 
 public sealed class Customer : AuditableEntity
 {
-    public string? Name { get; private set; }
+    public LocalizedText Name { get; private set; } = null!;
+
     public string? PhoneNumber { get; private set; }
     public string? Email { get; private set; }
 
@@ -19,7 +20,7 @@ public sealed class Customer : AuditableEntity
     private Customer()
     { }
 
-    private Customer(Guid id, string name, string phoneNumber, string email, List<Vehicle> vehicles)
+    private Customer(Guid id, LocalizedText name, string phoneNumber, string email, List<Vehicle> vehicles)
         : base(id)
     {
         Name = name;
@@ -28,9 +29,14 @@ public sealed class Customer : AuditableEntity
         _vehicles = vehicles;
     }
 
-    public static Result<Customer> Create(Guid id, string name, string phoneNumber, string email, List<Vehicle> vehicles)
+    public static Result<Customer> Create(Guid id, string nameEn, string nameAr, string phoneNumber, string email, List<Vehicle> vehicles)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return CustomerErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return CustomerErrors.NameRequired;
         }
@@ -54,12 +60,17 @@ public sealed class Customer : AuditableEntity
             return CustomerErrors.EmailInvalid;
         }
 
-        return new Customer(id, name, phoneNumber, email, vehicles);
+        return new Customer(id, new LocalizedText(nameEn.Trim(), nameAr.Trim()), phoneNumber, email, vehicles);
     }
 
-    public Result<Updated> Update(string name, string email, string phoneNumber)
+    public Result<Updated> Update(string nameEn, string nameAr, string email, string phoneNumber)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return CustomerErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return CustomerErrors.NameRequired;
         }
@@ -74,7 +85,7 @@ public sealed class Customer : AuditableEntity
             return CustomerErrors.InvalidPhoneNumber;
         }
 
-        Name = name;
+        Name = new LocalizedText(nameEn.Trim(), nameAr.Trim());
         Email = email;
         PhoneNumber = phoneNumber;
 

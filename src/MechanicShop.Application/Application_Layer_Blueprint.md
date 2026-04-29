@@ -22,6 +22,8 @@ The Application Layer dictates the flow of control. It implements the CQRS (Comm
 - **Infrastructure Leakage:** Using `Microsoft.EntityFrameworkCore.SqlServer` or knowing anything about SQL dialects or Dapper configurations.
 - **HTTP / Presentation Leakage:** Returning `IActionResult`, `HttpResponseMessage`, or checking `HttpContext`. The Application Layer does not know it is hosted in a Web API or a Console App.
 - **Business Rules:** Containing logic like `if (balance < 0) return Error`. All decisions involving object states belong strictly inside the Domain Entities.
+- **Handlers must be kept "slim".** If a mapping takes more than 5 lines, extract it to a dedicated Mapper class.
+- **Bilingual Mapping**: Mapper methods (`ToDto()`) must accept a `string language` parameter and resolve the correct `LocalizedText` property (`En` vs `Ar`). Never expose the full `LocalizedText` object in a DTO.
 
 ---
 
@@ -77,6 +79,34 @@ src/ECommerceApp.Application/
 ## 3. CQRS Mechanics using MediatR
 
 We strictly enforce Command Query Responsibility Segregation using the MediatR library. This means we have two completely distinct channels of data flow.
+
+### 3.1. Bilingual Language Projection (JSONB)
+
+To maximize database performance and satisfy the strict bilingual retrieval constraint, we utilize PostgreSQL JSONB path accessors directly in LINQ projections.
+
+**Mandatory Patterns:**
+
+1. **Language Parameter**: All Queries that return translatable data must accept a `string Language` parameter (defaulting to "en" or "ar").
+2. **Direct Path Projection**: Projections (`.Select()`) MUST target the specific language property (e.g., `x.Name.Ar` or `x.Name.En`). This allows EF Core to generate efficient `->>` JSONB SQL.
+3. **Logging Convention**: Handlers must emit a log entry with the `[Projection]` prefix showing exactly which language is being fetched (e.g., `_logger.LogInformation("[Projection] Fetching Name.En from JSONB")`).
+
+**Example Query Handler Projection:**
+
+```csharp
+public async Task<Result<List<CustomerDto>>> Handle(GetCustomersQuery request, CancellationToken ct)
+{
+    _logger.LogInformation("[Projection] Fetching Name.{Lang} from JSONB", request.Language);
+
+    return await _context.Customers
+        .Select(c => new CustomerDto
+        {
+            Id = c.Id,
+            // EF Core translates this to: c.Name->>'En' (or 'Ar')
+            Name = request.Language == "ar" ? c.Name.Ar : c.Name.En
+        })
+        .ToListAsync(ct);
+}
+```
 
 ### Commands (Mutating Data)
 

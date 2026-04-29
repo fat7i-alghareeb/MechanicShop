@@ -1,8 +1,9 @@
-﻿namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTask;
+namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTask;
 
 public sealed record UpdateRepairTaskPartCommand(
     Guid? PartId,
-    string Name,
+    string NameEn,
+    string NameAr,
     decimal Cost,
     int Quantity
 );

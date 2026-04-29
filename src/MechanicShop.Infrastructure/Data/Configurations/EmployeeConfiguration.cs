@@ -11,13 +11,17 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
     {
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.FirstName)
-               .IsRequired()
-               .HasMaxLength(50);
+        // FirstName stored as JSONB: {"En":"John","Ar":"جون"}
+        builder.OwnsOne(e => e.FirstName, name =>
+        {
+            name.ToJson();
+        });
 
-        builder.Property(e => e.LastName)
-               .IsRequired()
-               .HasMaxLength(50);
+        // LastName stored as JSONB: {"En":"Doe","Ar":"دو"}
+        builder.OwnsOne(e => e.LastName, name =>
+        {
+            name.ToJson();
+        });
 
         builder.Property(e => e.Role).HasConversion<string>().IsRequired();
     }

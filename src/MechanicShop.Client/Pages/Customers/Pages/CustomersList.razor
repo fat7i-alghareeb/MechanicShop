@@ -1,4 +1,4 @@
-﻿@page "/customers"
+@page "/customers"
 @attribute [Authorize]
 
 <div class="container-fluid py-4">
@@ -160,10 +160,15 @@
         <EditForm Model="newCustomerRequest" OnValidSubmit="SaveCustomer">
             <ObjectGraphDataAnnotationsValidator />
             <div class="row g-3">
-                <div class="col-12">
-                    <label class="form-label">Customer Name <span class="text-danger">*</span></label>
-                    <InputText class="form-control" @bind-Value="newCustomerRequest.Name" />
-                    <ValidationMessage For="@(() => newCustomerRequest.Name)" class="text-danger small" />
+                <div class="col-md-6">
+                    <label class="form-label">English Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="newCustomerRequest.NameEn" placeholder="e.g. John Doe" />
+                    <ValidationMessage For="@(() => newCustomerRequest.NameEn)" class="text-danger small" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Arabic Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="newCustomerRequest.NameAr" placeholder="مثال: جون دو" dir="rtl" />
+                    <ValidationMessage For="@(() => newCustomerRequest.NameAr)" class="text-danger small" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Phone Number <span class="text-danger">*</span></label>
@@ -262,10 +267,15 @@
         <EditForm Model="updateCustomerRequest" OnValidSubmit="SaveCustomer">
             <ObjectGraphDataAnnotationsValidator />
             <div class="row g-3">
-                <div class="col-12">
-                    <label class="form-label">Customer Name <span class="text-danger">*</span></label>
-                    <InputText class="form-control" @bind-Value="updateCustomerRequest.Name" />
-                    <ValidationMessage For="@(() => updateCustomerRequest.Name)" class="text-danger small" />
+                <div class="col-md-6">
+                    <label class="form-label">English Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="updateCustomerRequest.NameEn" placeholder="e.g. John Doe" />
+                    <ValidationMessage For="@(() => updateCustomerRequest.NameEn)" class="text-danger small" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Arabic Name <span class="text-danger">*</span></label>
+                    <InputText class="form-control" @bind-Value="updateCustomerRequest.NameAr" placeholder="مثال: جون دو" dir="rtl" />
+                    <ValidationMessage For="@(() => updateCustomerRequest.NameAr)" class="text-danger small" />
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Phone Number <span class="text-danger">*</span></label>
@@ -493,7 +503,8 @@
         editingCustomerId = customer.CustomerId;
         updateCustomerRequest = new UpdateCustomerRequest
         {
-            Name = customer.Name!,
+            NameEn = customer.Name!,   // server returns language-resolved name; user must fill Arabic manually on edit
+            NameAr = customer.Name!,   // pre-populate with current display name (server returns resolved)
             Email = customer.Email!,
             PhoneNumber = customer.PhoneNumber!,
             Vehicles = customer.Vehicles.Select(v => new UpdateVehicleRequest

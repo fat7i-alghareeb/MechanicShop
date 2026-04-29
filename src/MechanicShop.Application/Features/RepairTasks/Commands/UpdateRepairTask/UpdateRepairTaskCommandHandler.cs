@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Common.Errors;
+using MechanicShop.Application.Common.Errors;
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.RepairTasks.Parts;
@@ -41,7 +41,7 @@ public class UpdateRepairTaskCommandHandler(
         {
             var partId = p.PartId ?? Guid.NewGuid();
 
-            var partResult = Part.Create(partId, p.Name, p.Cost, p.Quantity);
+            var partResult = Part.Create(partId, p.NameEn, p.NameAr, p.Cost, p.Quantity);
 
             if (partResult.IsError)
             {
@@ -51,7 +51,7 @@ public class UpdateRepairTaskCommandHandler(
             validatedParts.Add(partResult.Value);
         }
 
-        var updateRepairTaskResult = repairTask.Update(command.Name, command.LaborCost, command.EstimatedDurationInMins);
+        var updateRepairTaskResult = repairTask.Update(command.NameEn, command.NameAr, command.LaborCost, command.EstimatedDurationInMins);
 
         if (updateRepairTaskResult.IsError)
         {
@@ -65,7 +65,7 @@ public class UpdateRepairTaskCommandHandler(
             return upsertPartsResult.Errors;
         }
 
-        await _context.SaveChangesAsync(ct); // The database operation was expected to affect 1 row(s), but actually affected 0 row(s);
+        await _context.SaveChangesAsync(ct);
 
         await _cache.RemoveByTagAsync("repair-task", ct);
 

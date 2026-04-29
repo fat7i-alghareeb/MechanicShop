@@ -5,14 +5,15 @@ namespace MechanicShop.Domain.RepairTasks.Parts;
 
 public sealed class Part : AuditableEntity
 {
-    public string? Name { get; private set; }
+    public LocalizedText Name { get; private set; } = null!;
+
     public decimal Cost { get; private set; }
     public int Quantity { get; private set; }
 
     private Part()
     { }
 
-    private Part(Guid id, string name, decimal cost, int quantity)
+    private Part(Guid id, LocalizedText name, decimal cost, int quantity)
         : base(id)
     {
         Name = name;
@@ -20,9 +21,14 @@ public sealed class Part : AuditableEntity
         Quantity = quantity;
     }
 
-    public Result<Updated> Update(string? name, decimal cost, int quantity)
+    public Result<Updated> Update(string? nameEn, string? nameAr, decimal cost, int quantity)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return PartErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return PartErrors.NameRequired;
         }
@@ -37,16 +43,21 @@ public sealed class Part : AuditableEntity
             return PartErrors.QuantityInvalid;
         }
 
-        Name = name.Trim();
+        Name = new LocalizedText(nameEn.Trim(), nameAr.Trim());
         Cost = cost;
         Quantity = quantity;
 
         return Result.Updated;
     }
 
-    public static Result<Part> Create(Guid id, string name, decimal cost, int quantity)
+    public static Result<Part> Create(Guid id, string nameEn, string nameAr, decimal cost, int quantity)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        if (string.IsNullOrWhiteSpace(nameEn))
+        {
+            return PartErrors.NameRequired;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameAr))
         {
             return PartErrors.NameRequired;
         }
@@ -61,6 +72,6 @@ public sealed class Part : AuditableEntity
             return PartErrors.QuantityInvalid;
         }
 
-        return new Part(id, name.Trim(), cost, quantity);
+        return new Part(id, new LocalizedText(nameEn.Trim(), nameAr.Trim()), cost, quantity);
     }
 }

@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Features.Customers.Mappers;
+using MechanicShop.Application.Features.Customers.Mappers;
 using MechanicShop.Application.Features.Labors.Dtos;
 using MechanicShop.Application.Features.RepairTasks.Mappers;
 using MechanicShop.Application.Features.WorkOrders.Dtos;
@@ -8,9 +8,14 @@ namespace MechanicShop.Application.Features.WorkOrders.Mappers;
 
 public static class WorkOrderMapper
 {
-    public static WorkOrderDto ToDto(this WorkOrder entity)
+    /// <summary>
+    /// Mapper used by command handlers returning a WorkOrderDto after a write operation.
+    /// Defaults to English. For language-aware reads, use .Select() in query handlers.
+    /// </summary>
+    public static WorkOrderDto ToDto(this WorkOrder entity, string language = "en")
     {
         ArgumentNullException.ThrowIfNull(entity);
+        var isAr = language == "ar";
 
         return new WorkOrderDto
         {
@@ -21,9 +26,11 @@ public static class WorkOrderMapper
             Labor = entity.Labor is null ? null : new LaborDto
             {
                 LaborId = entity.LaborId,
-                Name = $"{entity.Labor.FirstName} {entity.Labor.LastName}"
+                Name = isAr
+                    ? $"{entity.Labor.FirstName.Ar} {entity.Labor.LastName.Ar}"
+                    : $"{entity.Labor.FirstName.En} {entity.Labor.LastName.En}"
             },
-            RepairTasks = entity.RepairTasks.ToDtos(),
+            RepairTasks = entity.RepairTasks.ToDtos(language),
             Vehicle = entity.Vehicle is null ? null : entity.Vehicle.ToDto(),
             State = entity.State,
             TotalPartCost = entity.RepairTasks.SelectMany(t => t.Parts).Sum(p => p.Cost * p.Quantity),
@@ -35,14 +42,15 @@ public static class WorkOrderMapper
         };
     }
 
-    public static List<WorkOrderDto> ToDtos(this IEnumerable<WorkOrder> entities)
+    public static List<WorkOrderDto> ToDtos(this IEnumerable<WorkOrder> entities, string language = "en")
     {
-        return [.. entities.Select(e => e.ToDto())];
+        return [.. entities.Select(e => e.ToDto(language))];
     }
 
-    public static WorkOrderListItemDto ToListItemDto(this WorkOrder entity)
+    public static WorkOrderListItemDto ToListItemDto(this WorkOrder entity, string language = "en")
     {
         ArgumentNullException.ThrowIfNull(entity);
+        var isAr = language == "ar";
 
         return new WorkOrderListItemDto
         {
@@ -52,9 +60,13 @@ public static class WorkOrderMapper
             EndAtUtc = entity.EndAtUtc,
             Vehicle = entity.Vehicle!.ToDto(),
             Labor = entity.Labor is null ? null :
-                $"{entity.Labor.FirstName} {entity.Labor.LastName}",
+                (isAr
+                    ? $"{entity.Labor.FirstName.Ar} {entity.Labor.LastName.Ar}"
+                    : $"{entity.Labor.FirstName.En} {entity.Labor.LastName.En}"),
             State = entity.State,
-            RepairTasks = entity.RepairTasks.Select(rt => rt.Name).ToList()
+            RepairTasks = isAr
+                ? entity.RepairTasks.Select(rt => rt.Name.Ar).ToList()
+                : entity.RepairTasks.Select(rt => rt.Name.En).ToList()
         };
     }
 }
