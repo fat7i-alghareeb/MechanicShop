@@ -2,9 +2,10 @@
 
 @Scheduled = 0
 @Confirmed = 1
-@Workorder = 2
+@WorkOrder = 2
 @Completed = 3
 @Cancelled = 4
+@invoiceId = 00000000-0000-0000-0000-000000000000
 
 @customerJohnId = F522BBE5-E3B1-4E2C-A8A3-C41550DCF39D
 @customerSarahId = 73A04DD3-C81A-4A54-9882-EF1017EB192D
@@ -25,9 +26,8 @@
 @tireRotationServiceId = A376B5D1-6B2D-4DD8-883E-D3D1721C1316
 @brakeReplacementServiceId = 4FA0BE55-06F6-4616-B086-E1F0C9354CD8
 
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOWE1OTEyOS02YzIwLTQxN2EtODM0ZC0xMWEyMDhkMzJkOTYiLCJlbWFpbCI6InBtQGxvY2FsaG9zdCIsInJvbGUiOiJNYW5hZ2VyIiwibmJmIjoxNzUxODA5NzU4LCJleHAiOjE3NTE4MTMzNTgsImlhdCI6MTc1MTgwOTc1OCwiaXNzIjoibG9jYWxob3N0IiwiYXVkIjoibG9jYWxob3N0In0.NJvfzwobZwui_ACa1CAaBPmJgxQgQhqqOWJZa-RMT_w
-
-@workorderId = c3fffd7e-02ee-4e1e-9f8c-71defbd862b0
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOWE1OTEyOS02YzIwLTQxN2EtODM0ZC0xMWEyMDhkMzJkOTYiLCJlbWFpbCI6InBtQGxvY2FsaG9zdCIsInJvbGUiOiJNYW5hZ2VyIiwibmJmIjoxNzc3NTM1MDk3LCJleHAiOjE3Nzc1Mzg2OTcsImlhdCI6MTc3NzUzNTA5NywiaXNzIjoibG9jYWxob3N0IiwiYXVkIjoibG9jYWxob3N0In0.wItQD_VExIniW4P7KRXR6d-TkFiCyEAUeZTZHP1Af0M
+@workOrderId = c3fffd7e-02ee-4e1e-9f8c-71defbd862b0
 
 ### Get OpenAPI document
 
@@ -64,11 +64,11 @@ GET {{baseUrl}}/v1/workorders?page=1&pageSize=20&searchTerm=Comp&sortColumn=serv
 Authorization: Bearer {{token}}
 
 
-### Get workorder by Id 
-GET {{baseUrl}}/v1/workorders/{{workorderId}}
+### Get work order by Id 
+GET {{baseUrl}}/v1/workorders/{{workOrderId}}
 Authorization: Bearer {{token}}
 
-### Create workorder
+### Create work order
 POST {{baseUrl}}/v1/workorders/
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -81,8 +81,8 @@ Content-Type: application/json
   "duration": "01:00:00"
 }
 
-### Update workorder Timing
-PUT {{baseUrl}}/v1/workorders/{{workorderId}}/timing
+### Update work order Timing
+PUT {{baseUrl}}/v1/workorders/{{workOrderId}}/timing
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -91,8 +91,8 @@ Content-Type: application/json
   "duration": "00:45:00"
 }
 
-### Update workorder labor
-PUT {{baseUrl}}/v1/workorders/{{workorderId}}/labor
+### Update work order labor
+PUT {{baseUrl}}/v1/workorders/{{workOrderId}}/labor
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -100,21 +100,21 @@ Content-Type: application/json
   "laborId": "{{labor01Id}}"
 }
 
-### Update workorder state
-PUT {{baseUrl}}/v1/workorders/{{workorderId}}/state
+### Update work order state
+PUT {{baseUrl}}/v1/workorders/{{workOrderId}}/state
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "NewStatus": {{Workorder}}
+  "NewStatus": {{WorkOrder}}
 }
 
-### delete workorder
-DELETE {{baseUrl}}/v1/workorders/{{workorderId}}
+### delete work order
+DELETE {{baseUrl}}/v1/workorders/{{workOrderId}}
 Authorization: Bearer {{token}}
 
-### Invoice workorder
-POST {{baseUrl}}/v1/invoices/workorders/{{workorderId}}
+### Invoice work order
+POST {{baseUrl}}/v1/invoices/workorders/{{workOrderId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -128,11 +128,101 @@ Authorization: Bearer {{token}}
 GET {{baseUrl}}/v1/invoices/{{invoiceId}}/pdf
 Authorization: Bearer {{token}}
 
-### Get today schedule workorder
+### Get today schedule work order
 GET {{baseUrl}}/v1/workorders/schedule
 Authorization: Bearer {{token}}
 
-### Get specific day schedule workorder
+### Get specific day schedule work order
 GET {{baseUrl}}/v1/workorders/schedule/2025-03-01?laborId=fdbe2dc3-7c0d-4a91-9f33-0a7c1a574f9e
 X-TimeZone: America/Montreal
 Authorization: Bearer {{token}}
+
+
+###############################################################################
+# LOCALIZATION TEST PLAN — verify en/ar translation pipeline end to end
+###############################################################################
+
+### [LOC 1] Domain NotFound, English
+# Expect: 404, body.title = "The customer was not found."
+GET {{baseUrl}}/v1/customers/00000000-0000-0000-0000-000000000000
+Accept-Language: en
+Authorization: Bearer {{token}}
+
+### [LOC 2] Domain NotFound, Arabic
+# Expect: 404, body.title = "لم يتم العثور على العميل."
+GET {{baseUrl}}/v1/customers/00000000-0000-0000-0000-000000000000
+Accept-Language: ar
+Authorization: Bearer {{token}}
+
+### [LOC 3] FluentValidation failure, English
+# Expect: 400 ValidationProblem, errors per property in English
+POST {{baseUrl}}/v1/customers
+Accept-Language: en
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nameEn": "valid",
+  "nameAr": "valid",
+  "phoneNumber": "+12345",
+  "email": "user@example.com",
+  "vehicles": [
+    { "make": "", "model": "", "year": 1700, "licensePlate": "" }
+  ]
+}
+
+### [LOC 4] FluentValidation failure, Arabic
+# Expect: 400 ValidationProblem, errors per property in Arabic
+POST {{baseUrl}}/v1/customers
+Accept-Language: ar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nameEn": "valid",
+  "nameAr": "valid",
+  "phoneNumber": "+12345",
+  "email": "user@example.com",
+  "vehicles": [
+    { "make": "", "model": "", "year": 1700, "licensePlate": "" }
+  ]
+}
+
+### [LOC 5] DataAnnotations failure (empty body), Arabic
+# Expect: 400 from InvalidModelStateResponseFactory with translated [Required] messages
+POST {{baseUrl}}/v1/customers
+Accept-Language: ar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### [LOC 6] DataAnnotations EmailAddress failure, Arabic
+# Expect: 400 with body.errors.email = ["تنسيق البريد الإلكتروني غير صالح."]
+POST {{baseUrl}}/v1/identity/login
+Accept-Language: ar
+Content-Type: application/json
+
+{ "email": "not-an-email", "password": "" }
+
+### [LOC 7] Parametrized message (Args), Arabic
+# Trigger WorkOrder.TimingReadonly with {0} and {1} placeholders.
+# Update {{workOrderId}} to a Completed work order before running.
+PUT {{baseUrl}}/v1/workorders/{{workOrderId}}/timing
+Accept-Language: ar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "startAt": "2030-01-01T10:00:00Z", "duration": "00:30:00" }
+
+### [LOC 8] Concurrency safety smoke (PowerShell helper)
+# Run this from a PS terminal to fire 20 parallel requests with mixed cultures.
+# Each response must come back in the language it asked for.
+#
+#   1..10 | ForEach-Object -Parallel {
+#       $h = if ($_ % 2 -eq 0) { 'en' } else { 'ar' }
+#       $r = Invoke-WebRequest -Uri 'https://localhost:7007/api/v1/customers/00000000-0000-0000-0000-000000000000' `
+#            -Headers @{ 'Accept-Language' = $h; 'Authorization' = 'Bearer <token>' } `
+#            -SkipCertificateCheck -SkipHttpErrorCheck
+#       "[$h] $($r.Content)"
+#   }

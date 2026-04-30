@@ -1,15 +1,14 @@
-﻿using FluentValidation;
+using FluentValidation;
+using MechanicShop.Contracts.Common;
 
-namespace MechanicShop.Application.Features.Dashboard.Queries.GetWorkOrderStats
+namespace MechanicShop.Application.Features.Dashboard.Queries.GetWorkOrderStats;
+
+public sealed class GetWorkOrderStatsQueryValidator : AbstractValidator<GetWorkOrderStatsQuery>
 {
-    internal class GetWorkOrderStatsQueryValidator : AbstractValidator<GetWorkOrderStatsQuery>
+    public GetWorkOrderStatsQueryValidator()
     {
-        public GetWorkOrderStatsQueryValidator()
-        {
-            RuleFor(request => request.Date)
-                .NotEmpty()
-                .WithErrorCode("Date_Is_Required")
-                .WithMessage("Date is required.");
-        }
+        RuleFor(request => request.Date)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.DateRequired);
     }
 }

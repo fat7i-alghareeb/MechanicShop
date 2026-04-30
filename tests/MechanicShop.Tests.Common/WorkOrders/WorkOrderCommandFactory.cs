@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Features.WorkOrders.Commands.CreateWorkOrder;
+using MechanicShop.Application.Features.WorkOrders.Commands.CreateWorkOrder;
 using MechanicShop.Domain.Workorders.Enums;
 
 namespace MechanicShop.Tests.Common.WorkOrders;
@@ -15,7 +15,7 @@ public static class WorkOrderCommandFactory
         return new CreateWorkOrderCommand(
             spot ?? Spot.A,
             vehicleId ?? Guid.NewGuid(),
-            startAt ?? DateTimeOffset.UtcNow.AddDays(1).Date.AddHours(9),
+            startAt ?? new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(1).AddHours(9),
             repairTaskIds ?? [Guid.NewGuid()],
             laborId ?? Guid.NewGuid());
     }

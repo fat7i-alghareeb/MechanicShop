@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Commands.DeleteWorkOrder;
 
@@ -6,9 +7,8 @@ public sealed class DeleteWorkOrderCommandValidator : AbstractValidator<DeleteWo
 {
     public DeleteWorkOrderCommandValidator()
     {
-        RuleFor(x => x.WorkOrderId)
-           .NotEmpty()
-           .WithErrorCode("WorkOrderId_Required")
-           .WithMessage("WorkOrderId is required.");
+        RuleFor(request => request.WorkOrderId)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.WorkOrderIdRequired);
     }
 }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Commands.UpdateWorkOrderRepairTasks;
 
@@ -6,14 +7,12 @@ public sealed class UpdateWorkOrderRepairTasksCommandValidator : AbstractValidat
 {
     public UpdateWorkOrderRepairTasksCommandValidator()
     {
-        RuleFor(x => x.WorkOrderId)
-           .NotEmpty()
-           .WithErrorCode("WorkOrderId_Required")
-           .WithMessage("WorkOrderId is required.");
+        RuleFor(request => request.WorkOrderId)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.WorkOrderIdRequired);
 
-        RuleFor(x => x.RepairTaskIds)
-          .NotEmpty()
-          .WithErrorCode("RepairTasks_Required")
-          .WithMessage("At least one repair task must be provided.");
+        RuleFor(request => request.RepairTaskIds)
+            .Must(repairTaskIds => repairTaskIds.Length > 0)
+            .WithMessage(LocalizationKeys.Validation.AtLeastOneRepairTaskProvided);
     }
 }

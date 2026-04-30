@@ -1,4 +1,5 @@
-﻿using MechanicShop.Tests.Common.Auth;
+using MechanicShop.Tests.Common.Auth;
+using MechanicShop.Contracts.Common;
 
 using Xunit;
 
@@ -34,7 +35,7 @@ public class RefreshTokenTests
 
         Assert.True(result.IsError);
 
-        Assert.Equal("RefreshToken_Id_Required", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.RefreshToken.IdRequired, result.TopError.Code);
     }
 
     [Theory]
@@ -46,7 +47,7 @@ public class RefreshTokenTests
 
         Assert.True(result.IsError);
 
-        Assert.Equal("RefreshToken_Token_Required", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.RefreshToken.TokenRequired, result.TopError.Code);
     }
 
     [Theory]
@@ -58,7 +59,7 @@ public class RefreshTokenTests
 
         Assert.True(result.IsError);
 
-        Assert.Equal("RefreshToken_UserId_Required", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.RefreshToken.UserIdRequired, result.TopError.Code);
     }
 
     [Fact]
@@ -68,6 +69,6 @@ public class RefreshTokenTests
 
         Assert.True(result.IsError);
 
-        Assert.Equal("RefreshToken_Expiry_Invalid", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.RefreshToken.ExpiryInvalid, result.TopError.Code);
     }
 }

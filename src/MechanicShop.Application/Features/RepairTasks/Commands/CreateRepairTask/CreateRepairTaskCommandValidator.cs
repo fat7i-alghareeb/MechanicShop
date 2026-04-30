@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.RepairTasks.Commands.CreateRepairTask;
 
@@ -7,23 +8,22 @@ public sealed class CreateRepairTaskCommandValidator : AbstractValidator<CreateR
     public CreateRepairTaskCommandValidator()
     {
         RuleFor(x => x.NameEn)
-            .NotEmpty().WithMessage("English name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.EnglishTaskNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.NameAr)
-            .NotEmpty().WithMessage("Arabic name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.ArabicTaskNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.LaborCost)
-            .GreaterThan(0).WithMessage("Labor cost must be greater than 0.");
+            .GreaterThan(0).WithMessage(LocalizationKeys.Validation.LaborCostPositive);
 
         RuleFor(x => x.EstimatedDurationInMins)
-            .NotNull().WithMessage("Estimated duration is required.")
-            .IsInEnum();
+            .NotNull().WithMessage(LocalizationKeys.Validation.DurationRequired);
 
         RuleFor(x => x.Parts)
-            .NotNull().WithMessage("Parts list cannot be null.")
-            .Must(p => p.Count > 0).WithMessage("At least one part is required.");
+            .NotNull().WithMessage(LocalizationKeys.Validation.PartListRequired)
+            .Must(p => p.Count > 0).WithMessage(LocalizationKeys.Validation.AtLeastOnePart);
 
         RuleForEach(x => x.Parts).SetValidator(new CreateRepairTaskPartCommandValidator());
     }

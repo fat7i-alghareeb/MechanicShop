@@ -20,7 +20,6 @@ public class RepairTaskConfiguration : IEntityTypeConfiguration<RepairTask>
         });
 
         builder.Property(rt => rt.EstimatedDurationInMins)
-               .HasConversion<string>()
                .IsRequired();
 
         builder.Property(rt => rt.LaborCost)

@@ -58,7 +58,7 @@ For instance, if a domain rule requires checking if a unique product SKU already
 To ensure high cohesion, clarity, and ease of navigation for developers, the Domain Layer enforces a disciplined directory anatomy. The directory tree serves as the Table of Contents for your business.
 
 ```text
-src/ECommerceApp.Domain/
+src/MechanicShop.Domain/
 ├── Common/
 │   ├── AuditableEntity.cs
 │   ├── DomainEvent.cs
@@ -156,9 +156,9 @@ public abstract class AuditableEntity : Entity
     protected AuditableEntity() { }
     protected AuditableEntity(Guid id) : base(id) { }
 
-    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; } // Must always be UTC (TimeSpan.Zero)
     public string? CreatedBy { get; set; }
-    public DateTimeOffset LastModifiedUtc { get; set; }
+    public DateTimeOffset LastModifiedUtc { get; set; } // Must always be UTC (TimeSpan.Zero)
     public string? LastModifiedBy { get; set; }
 }
 ```
@@ -180,12 +180,12 @@ Developing within the Domain Layer requires strict adherence to encapsulation. P
 The following abstract `Order` entity from an E-Commerce domain portrays the gold standard of architectural compliance. Observe how it uses `Result<T>` instead of exceptions, private constructors for the ORM, static factories, encapculated lists, and pure behavior-driven methods.
 
 ```csharp
-using ECommerce.Domain.Common;
-using ECommerce.Domain.Common.Results;
-using ECommerce.Domain.Orders.Enums;
-using ECommerce.Domain.Orders.Events;
+using MechanicShop.Domain.Common;
+using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Orders.Enums;
+using MechanicShop.Domain.Orders.Events;
 
-namespace ECommerce.Domain.Orders;
+namespace MechanicShop.Domain.Orders;
 
 // 1. Inherit from AuditableEntity for automated metadata tracking
 public sealed class Order : AuditableEntity
@@ -294,35 +294,43 @@ The Domain Layer treats failure as a first-class citizen. Rather than interrupti
 
 ### How Errors Are Handled Specifically in this Layer
 
-Errors are instantiated through a statically typed class combination inside `[Aggregate]Errors.cs` files. These errors provide an unambiguous code and a human-readable description. By typing the error with a core `ErrorKind` enum, the outer API layer can trivially map a `Validation` error to a 400 Bad Request HTTP status, a `Conflict` to a 409 Conflict status, or a `NotFound` to a 404 Not Found status, all without the Domain layer ever needing to install ASP.NET Core HTTP libraries or knowing what "REST" means.
+Errors are instantiated through a statically typed class combination inside `[Aggregate]Errors.cs` files. These errors provide an unambiguous code and a human-readable description. **Important**: All `code` values must correspond to a key in `LocalizationKeys` (Contracts layer).
 
-#### Implementing Errors Contextually
+By typing the error with a core `ErrorKind` enum, the outer API layer can trivially map a `Validation` error to a 400 Bad Request HTTP status, a `Conflict` to a 409 Conflict status, or a `NotFound` to a 404 Not Found status.
+
+#### Implementing Errors with Parametrized Arguments
+
+The `Error` record supports an optional `Args` array for dynamic localization (e.g., "WorkOrder {0} is locked").
 
 ```csharp
-using ECommerce.Domain.Common.Results;
-using ECommerce.Domain.Orders.Enums;
-
-namespace ECommerce.Domain.Orders;
-
 public static class OrderErrors
 {
-    // A standard validation error defined statically
+    // A standard validation error using a key from LocalizationKeys
     public static readonly Error OrderIdRequired = Error.Validation(
-        code: "Order.Id.Required",
-        description: "An aggregate identity constraint was bypassed. Order Id must be provided upon creation.");
+        code: LocalizationKeys.Validation.RequiredField,
+        description: "Order ID is mandatory.");
 
-    // Dynamic errors resolving at runtime based on parameters
+    // Dynamic errors passing arguments into the 'Args' array for the localizer
     public static Error CannotTransition(OrderState current, OrderState next) => Error.Conflict(
-        code: "Order.State.InvalidTransition",
-        description: $"Illegal violation detected: Invalid state transition from '{current}' to '{next}'.");
-
-    public static Error ProductIsOutOfStock(Guid productId) => Error.Conflict(
-        code: "Order.Product.OutOfStock",
-        description: $"The requested product '{productId}' is currently unavailable for allocation.");
+        code: LocalizationKeys.WorkOrder.InvalidStateTransition,
+        description: $"Cannot move from {current} to {next}.",
+        args: [current, next]);
 }
 ```
 
 By defining errors purely as simple strings with an associated conceptual `Type` (`Failure`, `Unexpected`, `Validation`, `Conflict`, `NotFound`, `Unauthorized`, `Forbidden`), the domain remains incredibly expressive, powerful, yet entirely decoupled from web mechanics.
+
+#### Field semantics on the `Error` struct
+
+| Field          | Always set?               | Meaning                                                                                                                                                                                                 |
+| -------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Code`         | yes                       | The localization key — a `LocalizationKeys.X` constant. Used by the API to look up the translated message.                                                                                              |
+| `Description`  | yes                       | English fallback used when the localizer cannot resolve `Code`.                                                                                                                                         |
+| `Type`         | yes                       | An `ErrorKind` enum that drives the HTTP status mapping in the API.                                                                                                                                     |
+| `Args`         | optional                  | Format arguments for parametrized localized messages (e.g. `WorkOrder.TimingReadonly` uses `{0}` and `{1}`).                                                                                            |
+| `PropertyName` | optional, validation only | Set only by `Error.ValidationForProperty(propertyName, code, args)`. Carries the offending request field name (e.g. `"NameEn"`) so the API can build an RFC 7807 `errors` dictionary keyed by property. |
+
+Use `Error.Validation(code, description)` for free-form domain validation errors. Use `Error.ValidationForProperty(propertyName, code)` only from the Application layer's `ValidationBehavior` when the error originates from a specific request property (FluentValidation surfaces the property name; the behavior forwards it). Domain entities should never need to set `PropertyName` directly.
 
 ---
 
@@ -348,9 +356,9 @@ Any codebase submission attempting to corrupt the sanctity of the Domain Layer w
    - **The Right Way:** `private readonly List<OrderLineItem> _lineItems = []; public IEnumerable<OrderLineItem> LineItems => _lineItems.AsReadOnly();`
 
 4. 🚨 **Bilingual String Pollution (Separate Columns):**
-   - **The Wrong Way:** `public string NameEn { get; set; } public string NameAr { get; set; }`
-   - **Why it's rejected:** It pollutes the database table with redundant columns and makes the model inflexible.
-   - **The Right Way:** Use the `LocalizedText` Value Object: `public LocalizedText Name { get; private set; }`.
+   - **The Wrong Way**: `public string NameEn { get; set; } public string NameAr { get; set; }`
+   - **Why it's rejected**: It pollutes the database table with redundant columns and makes the model inflexible.
+   - **The Right Way**: Use the `LocalizedText` Value Object: `public LocalizedText Name { get; private set; }`. Ensure the matching `LocalizationKeys` exist for error reporting.
 
 5. 🚨 **Domain Instantiation Bypassing Validation:**
    - **The Wrong Way:** Utilizing a `public Order(...)` constructor. Constructors cannot easily perform asynchronous work and usually cannot gracefully return a `Result<T>` struct (they return the object itself).
@@ -414,7 +422,7 @@ The `LocalizedText` Value Object is the mandated carrier for all translatable fi
 ```csharp
 namespace MechanicShop.Domain.Common;
 
-public sealed class LocalizedText
+public sealed class LocalizedText : ValueObject
 {
     public LocalizedText(string en, string ar)
     {
@@ -430,8 +438,13 @@ public sealed class LocalizedText
     }
 
     public string En { get; private set; }
-
     public string Ar { get; private set; }
+
+    protected override IEnumerable<object> GetEqualityComponents()
+    {
+        yield return En;
+        yield return Ar;
+    }
 }
 ```
 
@@ -442,10 +455,10 @@ public sealed class LocalizedText
 #### The "Right Way" Example: Address Value Object
 
 ```csharp
-using ECommerce.Domain.Common;
-using ECommerce.Domain.Common.Results;
+using MechanicShop.Domain.Common;
+using MechanicShop.Domain.Common.Results;
 
-namespace ECommerce.Domain.Orders.ValueObjects;
+namespace MechanicShop.Domain.Orders.ValueObjects;
 
 // Inherits from a foundational base class that overrides Equality Operators (==, !=, Equals, GetHashCode)
 public sealed class Address : ValueObject
@@ -501,11 +514,11 @@ An _Application Service_ (or MediatR Command Handler) is responsible for infrast
 #### The "Right Way" Example: Cross-Entity Discount Calculation
 
 ```csharp
-using ECommerce.Domain.Orders;
-using ECommerce.Domain.Customers;
-using ECommerce.Domain.Common.Results;
+using MechanicShop.Domain.Orders;
+using MechanicShop.Domain.Customers;
+using MechanicShop.Domain.Common.Results;
 
-namespace ECommerce.Domain.Services;
+namespace MechanicShop.Domain.Services;
 
 // Notice there is no interface injection (no IRepository) in the constructor.
 // This is pure, in-memory domain mathematics.
@@ -563,10 +576,10 @@ Since Domain Entities are just pure C# objects, you simply instantiate them usin
 ```csharp
 using Xunit;
 using FluentAssertions;
-using ECommerce.Domain.Orders;
-using ECommerce.Domain.Orders.Enums;
+using MechanicShop.Domain.Orders;
+using MechanicShop.Domain.Orders.Enums;
 
-namespace ECommerce.Domain.UnitTests.Orders;
+namespace MechanicShop.Domain.UnitTests.Orders;
 
 public class OrderTests
 {

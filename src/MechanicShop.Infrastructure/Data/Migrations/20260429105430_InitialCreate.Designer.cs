@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MechanicShop.Infrastructure.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260429065052_JsonBilingualSchema")]
-    partial class JsonBilingualSchema
+    [Migration("20260429105430_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -209,9 +209,8 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<string>("EstimatedDurationInMins")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("EstimatedDurationInMins")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("LaborCost")
                         .HasColumnType("decimal(18,2)");

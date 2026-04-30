@@ -103,9 +103,7 @@ public class CreateWorkOrderCommandHandler(
         if (hasVehicleConflict)
         {
             _logger.LogError("Vehicle with Id '{VehicleId}' already has an overlapping WorkOrder.", command.VehicleId);
-            return Error.Conflict(
-                code: "Vehicle_Overlapping_WorkOrders",
-                description: "The vehicle already has an overlapping WorkOrder.");
+            return ApplicationErrors.VehicleSchedulingConflict;
         }
 
         var isLaborOccupied = await _context.WorkOrders
@@ -119,9 +117,7 @@ public class CreateWorkOrderCommandHandler(
         if (isLaborOccupied)
         {
             _logger.LogError("Labor with Id '{LaborId}' is already occupied during the requested time.", command.LaborId);
-            return Error.Conflict(
-                code: "Labor_Occupied",
-                description: "Labor is already occupied during the requested time.");
+            return ApplicationErrors.LaborOccupied;
         }
 
         var createWorkOrderResult = WorkOrder.Create(

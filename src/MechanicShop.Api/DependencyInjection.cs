@@ -1,15 +1,19 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
 using Asp.Versioning;
 
+using MechanicShop.Api;
 using MechanicShop.Api.Infrastructure;
 using MechanicShop.Api.OpenApi.Transformers;
 using MechanicShop.Api.Services;
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Infrastructure.Settings;
 
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Localization;
 
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -38,8 +42,16 @@ public static class DependencyInjection
                 .AddAppRateLimiting()
                 .AddAppOutputCaching()
                 .AddAppOpenTelememrty()
+                .AddAppLocalization()
                 .AddSignalR();
 
+        return services;
+    }
+
+    public static IServiceCollection AddAppLocalization(this IServiceCollection services)
+    {
+        services.AddJsonLocalization(options => options.ResourcesPath = "Resources");
+        services.AddLocalization();
         return services;
     }
 
@@ -48,8 +60,9 @@ public static class DependencyInjection
         services.AddOutputCache(options =>
         {
             options.SizeLimit = 100 * 1024 * 1024; // 100 mb
-            options.AddBasePolicy(policy =>
-                policy.Expire(TimeSpan.FromSeconds(60)));
+            options.AddBasePolicy(policy => policy
+                .Expire(TimeSpan.FromSeconds(60))
+                .SetVaryByHeader("Accept-Language"));
         });
 
         return services;
@@ -143,6 +156,9 @@ public static class DependencyInjection
 
                 // Security Operation config
                 options.AddOperationTransformer<BearerSecurityOperationTransformer>();
+
+                // Localization Header config
+                options.AddOperationTransformer<AcceptLanguageOperationTransformer>();
             });
         }
 
@@ -166,6 +182,50 @@ public static class DependencyInjection
 
     public static IServiceCollection AddValidation(this IServiceCollection services)
     {
+        // Translates DataAnnotation / ModelState errors using the same SharedResource
+        // dictionary that domain + FluentValidation errors flow through. Contracts request
+        // DTOs should set ErrorMessage = LocalizationKeys.Validation.X to participate.
+        services.Configure<ApiBehaviorOptions>(options =>
+        {
+            options.InvalidModelStateResponseFactory = context =>
+            {
+                var sp = context.HttpContext.RequestServices;
+                var localizer = sp.GetRequiredService<IStringLocalizer<SharedResource>>();
+                var logger = sp.GetRequiredService<ILogger<SharedResource>>();
+                var env = sp.GetRequiredService<IHostEnvironment>();
+
+                var problemDetails = new ValidationProblemDetails(
+                    context.ModelState.ToDictionary(
+                        kvp => kvp.Key,
+                        kvp => kvp.Value!.Errors
+                            .Select(error =>
+                            {
+                                var key = error.ErrorMessage;
+                                var localized = localizer[key];
+                                if (!localized.ResourceNotFound)
+                                {
+                                    return localized.Value;
+                                }
+
+                                if (env.IsDevelopment())
+                                {
+                                    logger.LogWarning(
+                                        "Missing localization key '{Key}' for culture '{Culture}'",
+                                        key,
+                                        CultureInfo.CurrentUICulture.Name);
+                                }
+
+                                return key;
+                            })
+                            .ToArray()))
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                };
+
+                return new BadRequestObjectResult(problemDetails);
+            };
+        });
+
         return services;
     }
 
@@ -194,6 +254,13 @@ public static class DependencyInjection
 
     public static IApplicationBuilder UseCoreMiddlewares(this IApplicationBuilder app, IConfiguration configuration)
     {
+        // 0. Request localization must run before anything that produces user-facing
+        //    text so error/problem responses use the requested culture.
+        app.UseRequestLocalization(new RequestLocalizationOptions()
+            .SetDefaultCulture("en")
+            .AddSupportedCultures("en", "ar")
+            .AddSupportedUICultures("en", "ar"));
+
         // 1. Exception handling should be FIRST to catch all errors
         app.UseExceptionHandler();
 

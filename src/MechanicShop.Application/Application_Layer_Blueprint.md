@@ -32,7 +32,7 @@ The Application Layer dictates the flow of control. It implements the CQRS (Comm
 Our Application Layer completely shuns the traditional "layered" folder structure (e.g., throwing all commands into a `Commands` folder and all queries into a `Queries` folder). We utilize **Vertical Slice Architecture** mapped by Domain Aggregates. This ensures high cohesion—when a developer works on "Orders," all related commands, queries, validators, and mappers are physically grouped together.
 
 ```text
-src/ECommerceApp.Application/
+src/MechanicShop.Application/
 ├── Common/
 │   ├── Behaviours/
 │   │   ├── CachingBehavior.cs
@@ -171,10 +171,13 @@ public class ValidationBehavior<TRequest, TResponse>(IValidator<TRequest>? valid
         }
 
         // 5. Hard stop. Map FluentValidation errors strictly to Domain Errors.
+        // Property name is carried on Error.PropertyName so the API layer can build an
+        // RFC 7807 `errors` dictionary keyed by the offending field. Error.Code stays
+        // as the LocalizationKeys constant (set via .WithMessage(...) in the validator).
         var errors = validationResult.Errors
-            .ConvertAll(error => Error.Validation(
-                code: error.PropertyName,
-                description: error.ErrorMessage));
+            .ConvertAll(e => Error.ValidationForProperty(
+                propertyName: e.PropertyName,    // e.g. "NameEn"
+                code: e.ErrorMessage));          // e.g. "Validation.EnglishName.Required"
 
         // 6. DYNAMIC CASTING MAGIC: Because TResponse is constrained to IResult,
         // and Result<T> has an implicit conversion operator from List<Error>,
@@ -196,6 +199,7 @@ public interface ICachedQuery
     string CacheKey { get; }
     TimeSpan? Expiration { get; }
     IEnumerable<string>? Tags { get; }
+    bool IsCultureAware { get; } // Mandates cache partitioning by language
 }
 ```
 
@@ -394,16 +398,25 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
     public CreateOrderCommandValidator()
     {
         RuleFor(x => x.CustomerId)
-            .NotEmpty().WithMessage("Customer identification is strictly required to attach billing.");
+            .NotEmpty()
+            .WithErrorCode(LocalizationKeys.Validation.RequiredField)
+            .WithMessage("Customer identification is strictly required.");
 
         RuleFor(x => x.Items)
-            .NotEmpty().WithMessage("An order must contain at least one line item.");
+            .NotEmpty()
+            .WithErrorCode(LocalizationKeys.Validation.RequiredField)
+            .WithMessage("An order must contain at least one line item.");
 
         RuleForEach(x => x.Items).ChildRules(items =>
         {
-            items.RuleFor(i => i.ProductId).NotEmpty();
+            items.RuleFor(i => i.ProductId)
+                .NotEmpty()
+                .WithErrorCode(LocalizationKeys.Validation.RequiredField);
+                
             items.RuleFor(i => i.Quantity)
-                .GreaterThan(0).WithMessage("Negative or zero quantities indicate fraud.");
+                .GreaterThan(0)
+                .WithErrorCode(LocalizationKeys.Validation.InvalidFormat)
+                .WithMessage("Quantity must be positive.");
         });
     }
 }

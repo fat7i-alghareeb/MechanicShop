@@ -1,4 +1,4 @@
-﻿using MechanicShop.Application.Common.Behaviours;
+using MechanicShop.Application.Common.Behaviours;
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Domain.Common.Results;
 
@@ -18,11 +18,13 @@ public class CachingBehaviorTests
     private readonly HybridCache _cache = Substitute.For<HybridCache>();
     private readonly ILogger<CachingBehavior<CachedQuery, Result<string>>> _logger = Substitute.For<ILogger<CachingBehavior<CachedQuery, Result<string>>>>();
 
+    private readonly ILanguageContext _languageContext = Substitute.For<ILanguageContext>();
     private readonly CachingBehavior<CachedQuery, Result<string>> _sut;
 
     public CachingBehaviorTests()
     {
-        _sut = new CachingBehavior<CachedQuery, Result<string>>(_cache, _logger);
+        _languageContext.Language.Returns("en");
+        _sut = new CachingBehavior<CachedQuery, Result<string>>(_cache, _languageContext, _logger);
     }
 
     [Fact]
@@ -30,7 +32,7 @@ public class CachingBehaviorTests
     {
         // Arrange
         var uncachedRequest = new NonCachedQuery();
-        var behavior = new CachingBehavior<NonCachedQuery, string>(_cache, Substitute.For<ILogger<CachingBehavior<NonCachedQuery, string>>>());
+        var behavior = new CachingBehavior<NonCachedQuery, string>(_cache, _languageContext, Substitute.For<ILogger<CachingBehavior<NonCachedQuery, string>>>());
 
         // Act
         var result = await behavior.Handle(uncachedRequest, _ => Task.FromResult("OK"), CancellationToken.None);
@@ -70,7 +72,7 @@ public class CachingBehaviorTests
 
         // Assert
         Assert.True(result.IsSuccess);
-        Assert.Equal(request.CacheKey, actualKey);
+        Assert.Equal($"{request.CacheKey}_en", actualKey);
 
         var typed = Assert.IsType<Result<string>>(actualValue);
         Assert.True(typed.IsSuccess);
@@ -110,5 +112,13 @@ public class CachingBehaviorTests
         public string CacheKey => "test-key";
         public TimeSpan Expiration => TimeSpan.FromMinutes(5);
         public string[] Tags => ["unit-test"];
+    }
+
+    public class NonCultureAwareCachedQuery : ICachedQuery
+    {
+        public string CacheKey => "agnostic-key";
+        public TimeSpan Expiration => TimeSpan.FromMinutes(5);
+        public string[] Tags => ["unit-test"];
+        public bool IsCultureAware => false;
     }
 }

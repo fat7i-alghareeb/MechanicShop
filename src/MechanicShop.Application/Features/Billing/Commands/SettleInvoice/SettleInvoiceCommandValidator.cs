@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.Billing.Commands.SettleInvoice;
 
@@ -8,7 +9,6 @@ public sealed class SettleInvoiceCommandValidator : AbstractValidator<SettleInvo
     {
         RuleFor(request => request.InvoiceId)
             .NotEmpty()
-            .WithErrorCode("InvoiceId_Is_Required")
-            .WithMessage("InvoiceId is required.");
+            .WithMessage(LocalizationKeys.Validation.InvoiceIdRequired);
     }
 }

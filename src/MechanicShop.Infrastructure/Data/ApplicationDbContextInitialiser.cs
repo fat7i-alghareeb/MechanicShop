@@ -169,7 +169,6 @@ public class ApplicationDbContextInitialiser(
         {
             _context.Employees.AddRange(
             [
-                // Bilingual seed: English + Arabic (transliterated)
                 Employee.Create(Guid.Parse(manager.Id), "Primary", "بريماري", "Manager", "مدير", Role.Manager).Value,
                 Employee.Create(Guid.Parse(labor01.Id), "John", "جون", "S.", "س.", Role.Labor).Value,
                 Employee.Create(Guid.Parse(labor02.Id), "Peter", "بيتر", "R.", "ر.", Role.Labor).Value,
@@ -305,7 +304,7 @@ public class ApplicationDbContextInitialiser(
 
             var generatedWorkOrders = new List<WorkOrder>();
             Random random = new();
-            DateTimeOffset startDate = DateTimeOffset.Now.Date.AddDays(1); // Start from tomorrow
+            DateTimeOffset startDate = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(1), TimeSpan.Zero); // Start from tomorrow
             DateTimeOffset endDate = startDate.AddMonths(1); // Generate for the next month
             TimeSpan openTime = TimeSpan.FromHours(12);  // 9:00 am utc -4
             TimeSpan closeTime = TimeSpan.FromHours(23); // 18:00 am utc -4

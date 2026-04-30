@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.Billing.Queries.GetInvoicePdf;
 
@@ -8,7 +9,6 @@ public sealed class GetInvoicePdfQueryValidator : AbstractValidator<GetInvoicePd
     {
         RuleFor(request => request.InvoiceId)
             .NotEmpty()
-            .WithErrorCode("InvoiceId_Is_Required")
-            .WithMessage("InvoiceId is required.");
+            .WithMessage(LocalizationKeys.Validation.InvoiceIdRequired);
     }
 }

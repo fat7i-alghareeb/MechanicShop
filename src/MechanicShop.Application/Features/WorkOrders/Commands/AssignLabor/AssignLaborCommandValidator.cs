@@ -1,19 +1,19 @@
 using FluentValidation;
 
+using MechanicShop.Contracts.Common;
+
 namespace MechanicShop.Application.Features.WorkOrders.Commands.AssignLabor;
 
 public sealed class AssignLaborCommandValidator : AbstractValidator<AssignLaborCommand>
 {
     public AssignLaborCommandValidator()
     {
-        RuleFor(x => x.WorkOrderId)
-         .NotEmpty()
-         .WithErrorCode("WorkOrderId_Required")
-         .WithMessage("WorkOrderId is required.");
+        RuleFor(request => request.WorkOrderId)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.WorkOrderIdRequired);
 
-        RuleFor(x => x.LaborId)
-           .NotEmpty()
-           .WithErrorCode("LaborId_Required")
-           .WithMessage("LaborId is required.");
+        RuleFor(request => request.LaborId)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.LaborIdRequired);
     }
 }

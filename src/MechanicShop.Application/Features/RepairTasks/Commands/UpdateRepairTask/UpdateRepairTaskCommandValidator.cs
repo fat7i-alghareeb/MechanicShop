@@ -1,36 +1,35 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTask;
 
-public class UpdateRepairTaskCommandValidator : AbstractValidator<UpdateRepairTaskCommand>
+public sealed class UpdateRepairTaskCommandValidator : AbstractValidator<UpdateRepairTaskCommand>
 {
     public UpdateRepairTaskCommandValidator()
     {
         RuleFor(x => x.RepairTaskId)
-            .NotEmpty().WithMessage("Repair task ID is required.");
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.RepairTaskIdRequired);
 
         RuleFor(x => x.NameEn)
-            .NotEmpty().WithMessage("English task name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.EnglishTaskNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.NameAr)
-            .NotEmpty().WithMessage("Arabic task name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.ArabicTaskNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.LaborCost)
-            .InclusiveBetween(1, 10_000)
-            .WithMessage("Labor cost must be between 1 and 10,000.");
+            .InclusiveBetween(1, 10000)
+            .WithMessage(LocalizationKeys.Validation.LaborCostRange);
 
         RuleFor(x => x.EstimatedDurationInMins)
             .IsInEnum()
-            .WithMessage("Invalid duration selected.");
+            .WithMessage(LocalizationKeys.Validation.DurationInvalid);
 
         RuleFor(x => x.Parts)
-            .NotNull()
             .Must(p => p.Count > 0)
-            .WithMessage("At least one part is required.");
+            .WithMessage(LocalizationKeys.Validation.AtLeastOnePart);
 
-        RuleForEach(x => x.Parts)
-            .SetValidator(new UpdateRepairTaskPartCommandValidator());
+        RuleForEach(x => x.Parts).SetValidator(new UpdateRepairTaskPartCommandValidator());
     }
 }

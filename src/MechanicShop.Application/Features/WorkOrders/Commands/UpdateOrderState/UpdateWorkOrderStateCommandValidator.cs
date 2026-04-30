@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Commands.UpdateOrderState;
 
@@ -6,9 +7,8 @@ public sealed class UpdateWorkOrderStateCommandValidator : AbstractValidator<Upd
 {
     public UpdateWorkOrderStateCommandValidator()
     {
-        RuleFor(x => x.State)
-           .IsInEnum()
-           .WithErrorCode("WorkOrderStatus_Invalid")
-           .WithMessage("Status must be a valid WorkOrderStatus value.");
+        RuleFor(request => request.State)
+            .IsInEnum()
+            .WithMessage(LocalizationKeys.Validation.StatusInvalid);
     }
 }

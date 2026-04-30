@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Commands.RelocateWorkOrder;
 
@@ -6,14 +7,8 @@ public sealed class RescheduleAppointmentCommandValidator : AbstractValidator<Re
 {
     public RescheduleAppointmentCommandValidator()
     {
-        RuleFor(x => x.WorkOrderId)
-            .NotEmpty();
-
-        RuleFor(x => x.NewStartAt)
-            .GreaterThan(DateTimeOffset.UtcNow)
-            .WithMessage("New start time must be in the future.");
-
-        RuleFor(x => x.NewSpot)
-            .IsInEnum();
+        RuleFor(request => request.NewStartAt)
+            .Must(startAtUtc => startAtUtc > DateTimeOffset.UtcNow)
+            .WithMessage(LocalizationKeys.Validation.NewStartTimeFuture);
     }
 }

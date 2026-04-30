@@ -111,22 +111,26 @@ public class GetWorkOrdersQueryHandler(
 
         if (searchQuery.StartDateFrom.HasValue)
         {
-            query = query.Where(wo => wo.StartAtUtc >= searchQuery.StartDateFrom.Value);
+            var dateFrom = new DateTimeOffset(DateTime.SpecifyKind(searchQuery.StartDateFrom.Value, DateTimeKind.Utc), TimeSpan.Zero);
+            query = query.Where(wo => wo.StartAtUtc >= dateFrom);
         }
 
         if (searchQuery.StartDateTo.HasValue)
         {
-            query = query.Where(wo => wo.StartAtUtc <= searchQuery.StartDateTo.Value);
+            var dateTo = new DateTimeOffset(DateTime.SpecifyKind(searchQuery.StartDateTo.Value, DateTimeKind.Utc), TimeSpan.Zero);
+            query = query.Where(wo => wo.StartAtUtc <= dateTo);
         }
 
         if (searchQuery.EndDateFrom.HasValue)
         {
-            query = query.Where(wo => wo.EndAtUtc >= searchQuery.EndDateFrom.Value);
+            var dateFrom = new DateTimeOffset(DateTime.SpecifyKind(searchQuery.EndDateFrom.Value, DateTimeKind.Utc), TimeSpan.Zero);
+            query = query.Where(wo => wo.EndAtUtc >= dateFrom);
         }
 
         if (searchQuery.EndDateTo.HasValue)
         {
-            query = query.Where(wo => wo.EndAtUtc <= searchQuery.EndDateTo.Value);
+            var dateTo = new DateTimeOffset(DateTime.SpecifyKind(searchQuery.EndDateTo.Value, DateTimeKind.Utc), TimeSpan.Zero);
+            query = query.Where(wo => wo.EndAtUtc <= dateTo);
         }
 
         if (searchQuery.Spot.HasValue)

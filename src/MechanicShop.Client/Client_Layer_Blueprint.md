@@ -132,6 +132,17 @@ The Client enforces strict route authorization natively via `Routes.razor`. By e
 
 Furthermore, instead of relying on custom HTTP redirect traps, it implements the `<AuthorizeRouteView>` handler. When a component with an `[Authorize]` attribute attempts to render for an unauthenticated user, the structural `<NotAuthorized>` markup seamlessly displays the `Access Denied` UI card without executing the component's underlying `OnInitializedAsync` logic, preventing sensitive JSinterop executions.
 
+### 4.6. Client-Side Localization Strategy
+
+The Client layer shares the `LocalizationKeys` from the Contracts layer.
+
+**Mechanics:**
+
+- **Shared Vocabulary**: UI labels, error messages, and button text are all referenced via `LocalizationKeys`.
+- **Localizer Implementation**: The client uses a matching `IStringLocalizer` implementation that loads the same `SharedResource.json` files as the API.
+- **Culture Propagation**: The client automatically sends the `Accept-Language` header (retrieved from browser settings or user preference) in every request via the `BearerTokenHandler`.
+- **ProblemDetails Translation**: When `ServiceApi` receives a `ProblemDetails` response, it uses the returned `Error.Code` (or `Description` for validation) as a key to look up the local translation, ensuring the user sees the message in their preferred language.
+
 ---
 
 ## 5. Anti-Patterns & Rejection Criteria

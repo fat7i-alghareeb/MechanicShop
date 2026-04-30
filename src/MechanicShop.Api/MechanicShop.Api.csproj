@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
     <ItemGroup>
         <PackageReference Include="Asp.Versioning.Mvc" />
         <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" />
@@ -15,6 +15,7 @@
         <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
         <PackageReference Include="Swashbuckle.AspNetCore" />
         <PackageReference Include="Scalar.AspNetCore" />
+        <PackageReference Include="My.Extensions.Localization.Json" />
     </ItemGroup>
 
     <ItemGroup>
@@ -22,6 +23,11 @@
         <ProjectReference Include="..\MechanicShop.Application\MechanicShop.Application.csproj" />
         <ProjectReference Include="..\MechanicShop.Contracts\MechanicShop.Contracts.csproj" />
         <ProjectReference Include="..\MechanicShop.Infrastructure\MechanicShop.Infrastructure.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Update="Resources\SharedResource.en.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Update="Resources\SharedResource.ar.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
 </Project>

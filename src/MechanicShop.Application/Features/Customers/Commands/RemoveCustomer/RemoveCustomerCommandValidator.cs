@@ -1,12 +1,14 @@
-﻿using FluentValidation;
+using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.Customers.Commands.RemoveCustomer;
 
-public class RemoveCustomerCommandValidator : AbstractValidator<RemoveCustomerCommand>
+public sealed class RemoveCustomerCommandValidator : AbstractValidator<RemoveCustomerCommand>
 {
     public RemoveCustomerCommandValidator()
     {
-        RuleFor(x => x.CustomerId)
-            .NotEmpty().WithMessage("Customer Id is required.");
+        RuleFor(request => request.CustomerId)
+            .NotEmpty()
+            .WithMessage(LocalizationKeys.Validation.CustomerIdRequired);
     }
 }

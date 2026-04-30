@@ -36,7 +36,7 @@ public class UpdateWorkOrderRepairTasksCommandHandler(
         {
             logger.LogError("Empty RepairTaskIds list submitted.");
 
-            return RepairTaskErrors.AtLeastOneRepairTaskIsRequired;
+            return RepairTaskErrors.AtLeastOneRequired;
         }
 
         var requestedTasks = await context.RepairTasks
@@ -76,7 +76,7 @@ public class UpdateWorkOrderRepairTasksCommandHandler(
         // Business validations
         if (workOrderValidator.IsOutsideOperatingHours(workOrder.StartAtUtc, totalDuration))
         {
-            return Error.Conflict("WorkOrder_Outside_OperatingHours", "WorkOrder timing exceeds business hours.");
+            return ApplicationErrors.WorkOrderOutsideOperatingHour(workOrder.StartAtUtc, newEndAt);
         }
 
         var spotCheckResult = await workOrderValidator.CheckSpotAvailabilityAsync(

@@ -1,25 +1,26 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.RepairTasks.Commands.UpdateRepairTask;
 
-public class UpdateRepairTaskPartCommandValidator : AbstractValidator<UpdateRepairTaskPartCommand>
+public sealed class UpdateRepairTaskPartCommandValidator : AbstractValidator<UpdateRepairTaskPartCommand>
 {
     public UpdateRepairTaskPartCommandValidator()
     {
         RuleFor(x => x.NameEn)
-            .NotEmpty().WithMessage("Part English name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.PartEnglishNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.NameAr)
-            .NotEmpty().WithMessage("Part Arabic name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.PartArabicNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.Cost)
-            .InclusiveBetween(1, 10_000)
-            .WithMessage("Cost must be between 1 and 10,000.");
+            .InclusiveBetween(1, 10000)
+            .WithMessage(LocalizationKeys.Validation.PartCostRange);
 
         RuleFor(x => x.Quantity)
             .InclusiveBetween(1, 10)
-            .WithMessage("Quantity must be between 1 and 10.");
+            .WithMessage(LocalizationKeys.Validation.PartQuantityRange);
     }
 }

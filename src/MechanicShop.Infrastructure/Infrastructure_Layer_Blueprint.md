@@ -7,7 +7,7 @@ The Infrastructure Layer represents the absolute outer boundary of our applicati
 In a strict Clean Architecture, the Infrastructure Layer is a **plugin**.
 The central Application Layer defines what it _needs_ via interfaces (`IAppDbContext`, `IEmailNotifier`, `ITokenProvider`). The Infrastructure Layer's sole purpose is to implement those interfaces using concrete, heavy, third-party libraries (Entity Framework Core, ASP.NET Core Identity, SignalR, Redis, SMTP clients).
 
-If we suddenly decide to replace SQL Server with PostgreSQL, or switch our email provider from SendGrid to Mailgun, the Domain and Application layers must not require a single line of code change. All modifications are strictly contained within the Infrastructure Layer.
+If we suddenly decide to replace PostgreSQL with another database, or switch our email provider from SendGrid to Mailgun, the Domain and Application layers must require zero changes. All modifications are strictly contained within the Infrastructure Layer.
 
 ### What are its primary responsibilities?
 
@@ -40,7 +40,7 @@ This strict rule prevents developers from taking shortcuts, such as directly inj
 Our Infrastructure layer categorizes files by their technical integration strategy.
 
 ```text
-src/ECommerceApp.Infrastructure/
+src/MechanicShop.Infrastructure/
 ├── BackgroundJobs/
 │   └── AbandonedCartCleanupService.cs
 ├── Data/
@@ -79,13 +79,13 @@ If you throw twenty `[Table]` and `[Column]` data annotations onto a Domain Enti
 The `AppDbContext` should largely just consist of `DbSet<T>` properties and global overrides.
 
 ```csharp
-using ECommerce.Application.Common.Interfaces;
-using ECommerce.Domain.Customers;
-using ECommerce.Domain.Orders;
+using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Domain.Customers;
+using MechanicShop.Domain.Orders;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
-namespace ECommerce.Infrastructure.Data;
+namespace MechanicShop.Infrastructure.Data;
 
 // Inherit from IdentityDbContext to seamlessly blend Custom User tables with our Business Tables
 public class AppDbContext(DbContextOptions<AppDbContext> options)
@@ -109,11 +109,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 We use isolated configuration classes to control how objects save to SQL. Particularly, **Value Objects** must be mapped securely so they do not accidentally create separate SQL tables.
 
 ```csharp
-using ECommerce.Domain.Orders;
+using MechanicShop.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace ECommerce.Infrastructure.Data.Configurations;
+namespace MechanicShop.Infrastructure.Data.Configurations;
 
 public class OrderConfiguration : IEntityTypeConfiguration<Order>
 {
@@ -136,10 +136,10 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         // });
 
         // Enforce strong typing for an Enumeration natively backed by a string in SQL
+        // WARNING: If an enum represents a value used in calculations (e.g. Duration), 
+        // do NOT use string conversion as it breaks SQL-side SUM() and AVG().
         builder.Property(o => o.State)
-            .HasConversion(
-                v => v.ToString(),
-                v => (OrderState)Enum.Parse(typeof(OrderState), v))
+            .HasConversion<string>()
             .HasMaxLength(30);
     }
 }
@@ -181,6 +181,8 @@ public class AuditableEntityInterceptor(IUser user, TimeProvider dateTime) : Sav
             }
         }
 
+        // CRITICAL: All timestamps MUST be stored as UTC (TimeOffset.Zero).
+        // The interceptor ensures that no local/unspecified date leaks into the DB.
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 }
@@ -294,7 +296,7 @@ Often, a system requires sweeping automation (e.g., "Cancel all orders that have
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ECommerce.Infrastructure.BackgroundJobs;
+namespace MechanicShop.Infrastructure.BackgroundJobs;
 
 public class AbandonedCartCleanupService(
     IServiceScopeFactory scopeFactory,
@@ -437,10 +439,10 @@ The Infrastructure layer provides an `ApplicationDbContextInitialiser` class. It
 ```csharp
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
-using ECommerce.Domain.Identity;
+using MechanicShop.Domain.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace ECommerce.Infrastructure.Data;
+namespace MechanicShop.Infrastructure.Data;
 
 public class ApplicationDbContextInitialiser(
     AppDbContext context,
@@ -450,8 +452,8 @@ public class ApplicationDbContextInitialiser(
     public async Task InitialiseAsync()
     {
         // During rapid development/migration phase:
-        // await context.Database.EnsureDeletedAsync();
-        
+        await context.Database.EnsureDeletedAsync();
+
         // Applies all pending migrations or creates the database if it doesn't exist
         await context.Database.EnsureCreatedAsync();
     }
@@ -498,9 +500,9 @@ Unlike JWTs, Refresh Tokens are completely opaque, mathematically random strings
 
 ```csharp
 using System.Security.Cryptography;
-using ECommerce.Domain.Identity;
+using MechanicShop.Domain.Identity;
 
-namespace ECommerce.Infrastructure.Identity;
+namespace MechanicShop.Infrastructure.Identity;
 
 public class TokenProvider : ITokenProvider
 {
@@ -545,9 +547,9 @@ By injecting an `ISqlConnectionFactory` interface, the Application layer can wri
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
-using ECommerce.Application.Common.Interfaces;
+using MechanicShop.Application.Common.Interfaces;
 
-namespace ECommerce.Infrastructure.Data;
+namespace MechanicShop.Infrastructure.Data;
 
 // Fulfills the Application Layer's need to execute raw, high-speed queries
 public class SqlConnectionFactory(IConfiguration configuration) : ISqlConnectionFactory

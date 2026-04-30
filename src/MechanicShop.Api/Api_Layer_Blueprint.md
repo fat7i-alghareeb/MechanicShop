@@ -16,7 +16,7 @@ The API Layer depends on exactly three internal rings, adhering strictly to the 
 
 1. **Contracts Layer:** To understand the shape of incoming JSON requests (e.g., `CreateCustomerRequest`) and outgoing responses (`CustomerDto`).
 2. **Application Layer:** To instantiate system operations (Commands, Queries) and resolve bridging interfaces like cross-cutting `IUser`.
-3. **Infrastructure Layer:** **ONLY** strictly at the composition root (`Program.cs`) to invoke `services.AddInfrastructure(configuration)` and establish the systemic pipeline. Controllers and Endpoints MUST NEVER reference Infrastructure classes or Data Contexts directly.
+3. **Infrastructure Layer:** **ONLY** strictly at the composition root (`Program.cs`) to invoke `services.AddInfrastructure(configuration)` and establish the systemic pipeline. Controllers MUST NEVER reference Infrastructure classes or Data Contexts directly.
 
 ### Outward Pointing Dependencies
 
@@ -29,16 +29,12 @@ The API Layer depends on exactly three internal rings, adhering strictly to the 
 Through Forensic Analysis of the codebase, the Presentation layer maintains a complex, highly-segregated directory structure supporting both native UI and dual-HTTP protocols.
 
 ```text
-src/ECommerce.Api/
+src/MechanicShop.Api/
 ├── Components/         # Blazor Server/WebAssembly UI shell implementations (App.razor)
-├── Controllers/        # Legacy / MVC-based API routing (Dual-Routing Strategy)
+├── Controllers/        # Domain-driven REST Controllers (Primary Routing)
 │   ├── ApiController.cs
 │   ├── CustomersController.cs
 │   ├── DashboardController.cs
-│   └── ...
-├── Endpoints/          # Modern Minimal API routing (Dual-Routing Strategy)
-│   ├── CustomerEndpoints.cs
-│   ├── IdentityEndpoints.cs
 │   └── ...
 ├── Extensions/         # Extension methods for HTTP Result mapping (ProblemExtensions.cs)
 ├── Infrastructure/     # Cross-cutting API Middlewares (RequestLogContextMiddleware.cs)
@@ -49,7 +45,7 @@ src/ECommerce.Api/
 ├── Services/           # Context resolution (CurrentUser.cs)
 ├── wwwroot/            # Static Web Assets (CSS, JS)
 ├── appsettings.json    # Application configuration (Serilog, Caching, JWT Params)
-├── ECommerce.Api.http  # Native IDE REST testing endpoints
+├── MechanicShop.Api.http # Native IDE REST testing endpoints
 ├── DependencyInjection.cs
 └── Program.cs          # The Absolute Composition Root
 ```
@@ -82,30 +78,19 @@ app.MapRazorComponents<App>().AllowAnonymous()
 
 By inspecting `Components/App.razor`, we observe the `Routes` component utilizing the `InteractiveWebAssemblyRenderMode`. This architectural decision allows the application to directly serve a highly interactive frontend from the exact same server that holds the API, maintaining shared Domain logic (via the `Contracts` project) while eliminating cross-origin configuration overhead and connection latency during initial loads.
 
-### 4.2. Dual-Routing Standard (Controllers + Minimal APIs)
+### 4.2. Routing Standard: REST Controllers
 
-This system adopts a highly specific **Dual-Routing Standard**, deliberately supporting both traditional MVC Controllers and highly optimized Minimal APIs natively side-by-side using `Asp.Versioning`.
+This system adopts a strictly **Controller-based** routing standard for all business logic interactions.
 
-**The Rule of Coexistence:**
+- **MVC Controllers** (`[ApiController]`) are utilized for all endpoints. All of these inherit from a proprietary `ApiController.cs` base class which overrides validation handling natively.
 
-- **MVC Controllers** (`[ApiController]`) are utilized for complex endpoints. The ingested architecture provides dedicated controllers for `Customers`, `Dashboard`, `Identity`, `Invoices`, `Labors`, `RepairTasks`, `Settings`, and `WorkOrders`. All of these inherit from a proprietary `ApiController.cs` base class which overrides validation handling natively.
-- **Minimal APIs** (`app.MapGroup()`) represent the modernization trajectory. The architecture mirrors the MVC tree entirely with `CustomerEndpoints`, `IdentityEndpoints`, `WorkOrderEndpoints`, etc. Minimal APIs are perfectly suited for high-throughput, microservice-style domain commands (e.g., standard CRUD operations) with drastically reduced memory allocation overhead.
+Every controller enforces rigid API versioning natively via `Asp.Versioning`.
 
-Both routing strategies enforce rigid API versioning natively, demonstrating an enterprise migration away from MVC towards static Minimal APIs without dropping legacy consumer support.
+**The Rules for Controllers:**
 
-**Example Minimal API Registration (`IdentityEndpoints.cs`):**
-
-```csharp
-public static void MapTokenEndpoints(this IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet apiVersionSet)
-{
-    var endpoints = app.MapGroup("/identity");
-
-    endpoints.MapPost("/token/generate", GenerateToken)
-        .WithName("GenerateToken")
-        .Produces<TokenResponse>(StatusCodes.Status200OK)
-        .Produces<ProblemDetails>(StatusCodes.Status400BadRequest);
-}
-```
+1. **Dumb Envelopes**: Controllers MUST NOT contain business logic. They should simply unwrap HTTP requests, dispatch a MediatR command/query, and wrap the `Result` into an `ActionResult`.
+2. **Versioned Routes**: Every controller must be decorated with `[ApiVersion("1.0")]` and `[Route("api/v{version:apiVersion}/[controller]")]`.
+3. **Action Specificity**: Use precise HTTP Verbs (`[HttpGet]`, `[HttpPost]`, etc.) and provide `Produces` attributes for Swagger clarity.
 
 ### 4.3. Deep OpenAPI Customization (Transformers)
 
@@ -151,32 +136,70 @@ public class CurrentUser(IHttpContextAccessor httpContextAccessor) : IUser
 
 ### 4.5. Universal Error Mapping (The Domain-to-HTTP Translator)
 
-The Application Layer never throws exceptions for business logic; it returns a generic `Result<T>` containing a strong `Error` record mapping to an `ErrorKind`. The API Layer uses powerful extension methods (`ProblemExtensions.cs` and `ApiController.cs`) to dynamically map these domain states into perfect, RFC 7807 compliant `application/problem+json` envelopes.
+The Application Layer never throws exceptions for business logic; it returns a generic `Result<T>` containing a strong `Error` record. The API Layer uses `IStringLocalizer<SharedResource>` to translate these errors into localized, RFC 7807 compliant `ProblemDetails`. There is exactly **one canonical translator** — [`Extensions/ProblemExtensions.cs`](Extensions/ProblemExtensions.cs). The base `ApiController.Problem(List<Error>)` is a one-line delegator that hands every controller's failure result to it.
+
+**Field semantics on `Error`:**
+
+1. **`Code`** is **always** the localization key (a `LocalizationKeys.X` constant). Never a property name.
+2. **`Description`** is the English fallback used when the localizer cannot resolve the key.
+3. **`PropertyName`** is set only on validation errors that are bound to a specific request property (produced by `ValidationBehavior` via `Error.ValidationForProperty(...)`). When present, it becomes the dictionary key in the RFC 7807 `errors` payload.
+4. **`Args`** are passed to the localizer for parametrized messages (e.g., `WorkOrder.TimingReadonly` uses `{0}` and `{1}`).
+5. **DataAnnotations** errors are localized through the same `SharedResource` dictionary by an `InvalidModelStateResponseFactory` registered in [`DependencyInjection.AddValidation()`](DependencyInjection.cs).
+
+**Status code mapping** (`ErrorKind` → HTTP):
+
+| Kind | Status |
+| --- | --- |
+| `Validation` | `400 Bad Request` |
+| `NotFound` | `404 Not Found` |
+| `Conflict` | `409 Conflict` |
+| `Unauthorized` | `401 Unauthorized` |
+| `Forbidden` | `403 Forbidden` |
+| anything else | `500 Internal Server Error` |
+
+**Missing-key dev warning:** when `localizer[key].ResourceNotFound` is `true` and the host is `IsDevelopment()`, a Serilog warning is emitted (`"Missing localization key '{Key}' for culture '{Culture}'"`) — surfaces JSON/key drift immediately without spamming production logs. The fallback to `Error.Description` is preferred over leaking the raw key string to the client.
 
 ```csharp
-public static class ProblemExtensions
+public static IActionResult ToProblem(this List<Error> errors, ControllerBase controller)
 {
-    public static IResult ToProblem(this List<Error> errors)
+    if (errors.Count == 0)
     {
-        if (errors.All(error => error.Type == ErrorKind.Validation))
-        {
-            var errorsDict = errors.ToDictionary(e => e.Code, e => new[] { e.Description });
-            // Maps to standard 400 Bad Request with a dictionary of failing inputs
-            return Results.Json(new ValidationProblemDetails(errorsDict) { Status = 400 }, statusCode: 400);
-        }
-
-        var statusCode = errors[0].Type switch
-        {
-            ErrorKind.Conflict => StatusCodes.Status409Conflict,
-            ErrorKind.NotFound => StatusCodes.Status404NotFound,
-            ErrorKind.Unauthorized => StatusCodes.Status403Forbidden,
-            _ => StatusCodes.Status500InternalServerError,
-        };
-
-        return Results.Problem(statusCode: statusCode, title: errors[0].Description);
+        return controller.Problem();
     }
+
+    var sp = controller.HttpContext.RequestServices;
+    var localizer = sp.GetRequiredService<IStringLocalizer<SharedResource>>();
+    var logger = sp.GetRequiredService<ILogger<SharedResource>>();
+    var env = sp.GetRequiredService<IHostEnvironment>();
+
+    if (errors.TrueForAll(e => e.Type == ErrorKind.Validation))
+    {
+        var modelState = new ModelStateDictionary();
+        foreach (var e in errors)
+        {
+            var message = Translate(e.Code, e.Args, e.Description, localizer, logger, env);
+            modelState.AddModelError(e.PropertyName ?? string.Empty, message);
+        }
+        return controller.ValidationProblem(modelState);
+    }
+
+    var firstError = errors[0];
+    var title = Translate(firstError.Code, firstError.Args, firstError.Description, localizer, logger, env);
+    return controller.Problem(statusCode: MapStatus(firstError.Type), title: title);
 }
 ```
+
+`ApiController` itself stays microscopic:
+
+```csharp
+[ApiController]
+public class ApiController : ControllerBase
+{
+    protected IActionResult Problem(List<Error> errors) => errors.ToProblem(this);
+}
+```
+
+No localizer plumbing in the base class, no per-controller translation logic. Every controller just calls `Problem(result.Errors)` from the inherited method.
 
 ### 4.6. Exception Handling (`GlobalExceptionHandler`) & Context Middlewares
 
@@ -198,7 +221,20 @@ public class RequestLogContextMiddleware(RequestDelegate next)
 }
 ```
 
-### 4.7. AppSettings & Multi-Environment Configuration
+### 4.7. Language Resolution & Localization Engine
+
+The API utilizes `My.Extensions.Localization.Json` as the runtime engine, with resources anchored to the `SharedResource` marker class.
+
+**Mechanics:**
+
+- **LanguageContext**: A scoped service (`ILanguageContext`) implemented in [`Services/LanguageContext.cs`](Services/LanguageContext.cs). It is a **read-only** accessor that returns `IRequestCultureFeature.RequestCulture.UICulture.TwoLetterISOLanguageName` (`"en"` or `"ar"`). It NEVER mutates `Thread.CurrentUICulture` — culture flow is entirely owned by the framework's async-execution context, so it stays correct across awaits and parallel requests.
+- **Culture Synchronization**: `UseRequestLocalization` is registered as the very first middleware (see §4.11) so every later component — including `UseExceptionHandler` — sees the correct `CultureInfo.CurrentUICulture`. Default culture is `"en"`; supported are `"en"` and `"ar"`.
+- **SharedResource marker class**: Lives at the project's root namespace `MechanicShop.Api` (file: [`SharedResource.cs`](SharedResource.cs)), **not** inside a `Resources` sub-namespace. This keeps the path computation in `My.Extensions.Localization.Json` clean — with `ResourcesPath = "Resources"` the library looks for `Resources/SharedResource.{culture}.json` directly. Putting the marker under `MechanicShop.Api.Resources` would cause path duplication (`Resources/Resources.SharedResource.{culture}.json`) and silently break every lookup.
+- **JSON Resources**: Stored at [`Resources/SharedResource.en.json`](Resources/SharedResource.en.json) and [`Resources/SharedResource.ar.json`](Resources/SharedResource.ar.json). Explicitly deployed to `bin/.../Resources/` by an entry in [`MechanicShop.Api.csproj`](MechanicShop.Api.csproj) (`<Content Update="Resources\SharedResource.*.json" CopyToOutputDirectory="PreserveNewest" />`). Without this, the Web SDK would treat them as static content but not copy them to the output, and `IStringLocalizer.ResourceNotFound` would be `true` for every key.
+- **Swagger Integration**: All API endpoints in Swagger include an `Accept-Language` header parameter with a dropdown for `en` and `ar` via [`AcceptLanguageOperationTransformer`](OpenApi/Transformers/AcceptLanguageOperationTransformer.cs).
+- **ModelState Localization**: `InvalidModelStateResponseFactory` (registered in [`DependencyInjection.AddValidation()`](DependencyInjection.cs)) translates DataAnnotation errors through the same `SharedResource` dictionary used by FluentValidation and domain errors. Contracts request DTOs declare `[Required(ErrorMessage = LocalizationKeys.Validation.X)]` and the factory looks the key up at runtime.
+
+### 4.9. AppSettings & Multi-Environment Configuration
 
 Forensic analysis of `appsettings.json` and `launchSettings.json` reveals deep configuration hooks:
 
@@ -206,26 +242,27 @@ Forensic analysis of `appsettings.json` and `launchSettings.json` reveals deep c
 - **Launch Profiles**: The IDE relies on complex profiles handling `https`, `http`, `IIS Express`, and fully detached `Docker` orchestrations, ensuring immediate cross-platform developer readiness.
 - **Cache Directives**: `LocalCacheExpirationInMins`, `DistributedCacheExpirationMins` strictly controlled via remote configuration without hardcoding constants.
 
-### 4.8. HTTP (.http) Native Testing Files
+### 4.10. HTTP (.http) Native Testing Files
 
 The repository strictly rejects total reliance on heavy, out-of-band testing environments like Postman. Instead, it relies natively on `.http` files (e.g., `Identity.http`, `ECommerce.Api.http`) located precisely next to the API host tree.
 
 **Architectural Rule:**
 All new endpoints MUST be verifiable via the native IDE `.http` clients. This ensures testing suites are version-controlled strictly alongside the codebase branch state. Developers can mock headers (`POST {{baseUrl}}/token/generate`), inject payloads natively, and debug seamlessly.
 
-### 4.9. Advanced Middleware Pipeline Ordering (`DependencyInjection.cs`)
+### 4.11. Advanced Middleware Pipeline Ordering (`DependencyInjection.cs`)
 
 Security, Telemetry, and Stability dictate the exact chronological execution of middlewares. The API layer implements an incredibly explicit, unchangeable sequence via the `UseCoreMiddlewares()` extension block:
 
-1. `UseExceptionHandler()` - Must literally catch unhandled panics first before rendering responses.
-2. `UseStatusCodePages()` - Traps standard status code fallbacks.
-3. `UseHttpsRedirection()` - Bounces insecure connections before processing logic.
-4. `UseSerilogRequestLogging()` - Early trap to track total request cycle duration exactly.
-5. `UseCors()` - Must execute before Authentication to process preflight OPTIONS requests natively.
-6. `UseRateLimiter()` - Pre-Authentication. Protects against DDOS attacks and brute-force Auth looping using the `SlidingWindowLimiter` (max 100 reqs/min).
-7. `UseAuthentication()` - Decodes JWT payload.
-8. `UseAuthorization()` - Examines Role allocations.
-9. `UseOutputCache()` - Post-Authorization caching to prevent cross-tenant data leaks in centralized caches.
+1. `UseRequestLocalization()` - Resolves the `Accept-Language` header into a `CultureInfo` and attaches `IRequestCultureFeature` to the HttpContext. Must run first so every later component — including `UseExceptionHandler` — sees the correct culture and produces translated problem responses. Configured with `SetDefaultCulture("en")` and `AddSupportedUICultures("en", "ar")`.
+2. `UseExceptionHandler()` - Must catch unhandled panics before rendering responses.
+3. `UseStatusCodePages()` - Traps standard status code fallbacks.
+4. `UseHttpsRedirection()` - Bounces insecure connections before processing logic.
+5. `UseSerilogRequestLogging()` - Early trap to track total request cycle duration exactly.
+6. `UseCors()` - Must execute before Authentication to process preflight OPTIONS requests natively.
+7. `UseRateLimiter()` - Pre-Authentication. Protects against DDOS attacks and brute-force Auth looping using the `SlidingWindowLimiter` (max 100 reqs/min).
+8. `UseAuthentication()` - Decodes JWT payload.
+9. `UseAuthorization()` - Examines Role allocations.
+10. `UseOutputCache()` - Post-Authorization caching. The base policy includes `.SetVaryByHeader("Accept-Language")` so cached responses are partitioned by culture and never leak across `en` / `ar` requesters.
 
 ---
 
@@ -234,16 +271,16 @@ Security, Telemetry, and Stability dictate the exact chronological execution of 
 ### Immediate PR Rejection Checklist for the API Layer
 
 1. 🚨 **Business Logic / Conditions:**
-   - **The Wrong Way:** Checking `if(dto.Price < 0)` or iterating lists inside the Controller/Endpoint.
+   - **The Wrong Way:** Checking `if(dto.Price < 0)` or iterating lists inside the Controller.
    - **Why it's rejected:** The API handles protocol translation exclusively. Universal model verification strictly belongs in the Application layer `ValidationBehavior<T>`.
 2. 🚨 **Direct Infrastructure Interactions:**
-   - **The Wrong Way:** Injecting `AppDbContext` or `SignInManager<AppUser>` directly into a Controller/Endpoint.
+   - **The Wrong Way:** Injecting `AppDbContext` or `SignInManager<AppUser>` directly into a Controller.
    - **Why it's rejected:** Bypasses Application Layer CQRS Pipelines, Interceptors, Telemetry, and invalidates architectural decoupling.
 3. 🚨 **Returning Raw Domain Entities:**
    - **The Wrong Way:** Returning a Domain `Customer` entity directly via `Results.Ok(Customer)`.
    - **Why it's rejected:** Openly exposes total internal database schemas and relational navigation properties. You must ALWAYS map to and return a `Contracts` layer DTO to shelter internal refactoring from external clients.
 4. 🚨 **Swallowing Exceptions:**
-   - **The Wrong Way:** using `try { } catch { return StatusCode(500); }` arbitrarily inside Endpoints.
+   - **The Wrong Way:** using `try { } catch { return StatusCode(500); }` arbitrarily inside Controllers.
    - **Why it's rejected:** The Global `IExceptionHandler` catches infrastructural failures automatically. Do not write localized catch blocks. Ensure the Domain returns proper `Error` structs natively.
 
 ---
@@ -273,18 +310,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.UseSwaggerUI(...);
 
-    // An alternative High-Performance API interface
-    app.MapScalarApiReference();
-
-    // Secure Migrations execution, abstracting Entity Framework hooks
-    await app.InitialiseDatabaseAsync();
-if (app.Environment.IsDevelopment())
-{
-    // Registers the manipulated OpenApi payload
-    app.MapOpenApi();
-    app.UseSwaggerUI(...);
-
-    // An alternative High-Performance API interface
+    // An alternative API interface
     app.MapScalarApiReference();
 
     // Secure Migrations execution, abstracting Entity Framework hooks
@@ -299,10 +325,10 @@ app.MapControllers(); // Wires up MVC
 // Mounts Blazor Components natively into the DOM
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(ECommerce.Client._Imports).Assembly);
+    .AddAdditionalAssemblies(typeof(MechanicShop.Client._Imports).Assembly);
 
 // Maps native SignalR Websocket pipelines
-app.MapHub<OrderHub>("/hubs/orders");
+app.MapHub<WorkOrderHub>("/hubs/workorders");
 
 app.Run();
 ```

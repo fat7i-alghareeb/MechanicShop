@@ -32,9 +32,9 @@ public class ValidationBehavior<TRequest, TResponse>(IValidator<TRequest>? valid
         }
 
         var errors = validationResult.Errors
-            .ConvertAll(error => Error.Validation(
-                code: error.PropertyName,
-                description: error.ErrorMessage));
+            .ConvertAll(e => Error.ValidationForProperty(
+                propertyName: e.PropertyName,
+                code: e.ErrorMessage));
 
         return (dynamic)errors;
     }

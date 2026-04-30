@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Commands.CreateWorkOrder;
 
@@ -8,23 +9,22 @@ public sealed class CreateWorkOrderCommandValidator : AbstractValidator<CreateWo
     {
         RuleFor(request => request.VehicleId)
             .NotEmpty()
-            .WithMessage("VehicleId is required.");
+            .WithMessage(LocalizationKeys.Validation.VehicleRequired);
 
         RuleFor(request => request.StartAt)
-            .GreaterThan(DateTimeOffset.UtcNow)
-            .WithMessage("StartAt must be in the future.");
+            .Must(startAtUtc => startAtUtc > DateTimeOffset.UtcNow)
+            .WithMessage(LocalizationKeys.Validation.StartAtFuture);
 
         RuleFor(request => request.RepairTaskIds)
-            .NotEmpty()
-            .WithMessage("At least one repair task must be selected");
+            .Must(repairTaskIds => repairTaskIds.Count > 0)
+            .WithMessage(LocalizationKeys.Validation.AtLeastOneRepairTask);
 
         RuleFor(request => request.LaborId)
-            .Must(laborId => laborId is null || laborId != Guid.Empty)
-            .WithMessage("If provided, LaborId must not be empty.");
+            .Must(laborId => laborId != Guid.Empty)
+            .WithMessage(LocalizationKeys.Validation.LaborIdOptionalNotEmpty);
 
-        RuleFor(x => x.Spot)
-          .IsInEnum()
-          .WithErrorCode("Spot_Invalid")
-          .WithMessage("Spot must be a valid Spot value. [A, B, C, D]");
+        RuleFor(request => request.Spot)
+           .IsInEnum()
+           .WithMessage(LocalizationKeys.Validation.SpotInvalid);
     }
 }

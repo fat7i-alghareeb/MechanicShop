@@ -1,26 +1,25 @@
 using System.ComponentModel.DataAnnotations;
-
-using MechanicShop.Contracts.Requests.RepairTasks;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Contracts.Requests.Customers;
 
 public class UpdateCustomerRequest
 {
-    [Required(ErrorMessage = "English name is required.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.EnglishNameRequired)]
     public string NameEn { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Arabic name is required.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.ArabicNameRequired)]
     public string NameAr { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "PhoneNumber is required.")]
-    [RegularExpression(@"^\+?\d{7,15}$", ErrorMessage = "Phone number must be 7–15 digits and may start with '+'.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.PhoneNumberRequired)]
+    [RegularExpression(@"^\+?\d{7,15}$", ErrorMessage = LocalizationKeys.Validation.PhoneNumberFormat)]
     public string PhoneNumber { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Email is required.")]
-    [EmailAddress(ErrorMessage = "Email is invalid.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.EmailRequired)]
+    [EmailAddress(ErrorMessage = LocalizationKeys.Validation.EmailInvalid)]
     public string Email { get; set; } = string.Empty;
 
     [ValidateComplexType]
-    [MinLength(1, ErrorMessage = "At least one vehicle is required.")]
+    [MinLength(1, ErrorMessage = LocalizationKeys.Validation.AtLeastOneVehicle)]
     public List<UpdateVehicleRequest> Vehicles { get; set; } = [];
 }

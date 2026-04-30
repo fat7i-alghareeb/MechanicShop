@@ -10,11 +10,13 @@ namespace MechanicShop.Application.Common.Behaviours;
 
 public class CachingBehavior<TRequest, TResponse>(
     HybridCache cache,
+    ILanguageContext languageContext,
     ILogger<CachingBehavior<TRequest, TResponse>> logger)
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     private readonly HybridCache _cache = cache;
+    private readonly ILanguageContext _languageContext = languageContext;
     private readonly ILogger<CachingBehavior<TRequest, TResponse>> _logger = logger;
 
     public async Task<TResponse> Handle(
@@ -29,8 +31,12 @@ public class CachingBehavior<TRequest, TResponse>(
 
         _logger.LogInformation("Checking cache for {RequestName}", typeof(TRequest).Name);
 
+        var cacheKey = cachedRequest.IsCultureAware
+            ? $"{cachedRequest.CacheKey}_{_languageContext.Language}"
+            : cachedRequest.CacheKey;
+
         var result = await _cache.GetOrCreateAsync<TResponse>(
-            cachedRequest.CacheKey,
+            cacheKey,
             _ => new ValueTask<TResponse>((TResponse)(object)null!),
             new HybridCacheEntryOptions
             {
@@ -47,7 +53,7 @@ public class CachingBehavior<TRequest, TResponse>(
                 _logger.LogInformation("Caching result for {RequestName}", typeof(TRequest).Name);
 
                 await _cache.SetAsync(
-                    cachedRequest.CacheKey,
+                    cacheKey,
                     result,
                     new HybridCacheEntryOptions
                     {

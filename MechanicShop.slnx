@@ -27,6 +27,7 @@
     <Project Path="tests/MechanicShop.Api.IntegrationTests/MechanicShop.Api.IntegrationTests.csproj" />
     <Project Path="tests/MechanicShop.Application.SubcutaneousTests/MechanicShop.Application.SubcutaneousTests.csproj" />
     <Project Path="tests/MechanicShop.Application.UnitTests/MechanicShop.Application.UnitTests.csproj" />
+    <Project Path="tests/MechanicShop.Architecture.Tests/MechanicShop.Architecture.Tests.csproj" />
     <Project Path="tests/MechanicShop.Domain.UnitTests/MechanicShop.Domain.UnitTests.csproj" />
     <Project Path="tests/MechanicShop.Tests.Common/MechanicShop.Tests.Common.csproj" />
   </Folder>

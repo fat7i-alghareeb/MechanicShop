@@ -1,25 +1,24 @@
 using System.ComponentModel.DataAnnotations;
-
 using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Contracts.Requests.RepairTasks;
 
 public class UpdateRepairTaskRequest
 {
-    [Required(ErrorMessage = "Task English name is required.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.EnglishTaskNameRequired)]
     public string NameEn { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Task Arabic name is required.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.ArabicTaskNameRequired)]
     public string NameAr { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Labor cost is required.")]
-    [Range(1, 10000, ErrorMessage = "Labor cost must be between 1 and 10,000.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.LaborCostPositive)]
+    [Range(1, 10000, ErrorMessage = LocalizationKeys.Validation.LaborCostRange)]
     public decimal LaborCost { get; set; }
 
-    [Required(ErrorMessage = "Estimated duration is required.")]
+    [Required(ErrorMessage = LocalizationKeys.Validation.DurationRequired)]
     public RepairDurationInMinutes EstimatedDurationInMins { get; set; }
 
-    [MinLength(1, ErrorMessage = "At least one part is required.")]
+    [MinLength(1, ErrorMessage = LocalizationKeys.Validation.AtLeastOnePart)]
     [ValidateComplexType]
     public List<UpdateRepairTaskPartRequest> Parts { get; set; } = [];
 }

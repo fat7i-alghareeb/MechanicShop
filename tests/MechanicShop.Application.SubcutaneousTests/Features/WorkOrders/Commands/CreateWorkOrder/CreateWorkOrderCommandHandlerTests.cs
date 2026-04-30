@@ -6,6 +6,7 @@ using MechanicShop.Domain.Workorders.Enums;
 using MechanicShop.Tests.Common.Customers;
 using MechanicShop.Tests.Common.Employees;
 using MechanicShop.Tests.Common.RepaireTasks;
+using MechanicShop.Contracts.Common;
 
 using MediatR;
 
@@ -34,12 +35,12 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
             .AddDays(1)
-            .AddHours(10);
+            .AddHours(14);
 
         var command = new CreateWorkOrderCommand(
-            Spot: Spot.B,
+            Spot: MechanicShop.Domain.Workorders.Enums.Spot.B,
             VehicleId: vehicle.Id,
             StartAt: scheduledAt,
             RepairTaskIds: [repairTask.Id],
@@ -52,7 +53,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         Assert.True(result.IsSuccess);
         Assert.Equal(vehicle.Id, result.Value.Vehicle!.VehicleId);
         Assert.Equal(employee.Id, result.Value.Labor!.LaborId);
-        Assert.Equal(Spot.B, result.Value.Spot);
+        Assert.Equal(MechanicShop.Domain.Workorders.Enums.Spot.B, result.Value.Spot);
         Assert.Single(result.Value.RepairTasks);
         Assert.Equal(repairTask.Id, result.Value.RepairTasks[0].RepairTaskId);
     }
@@ -72,12 +73,12 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
 
         var fakeRepairTaskId = Guid.NewGuid();
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
         .AddDays(1)
-        .AddHours(11);
+        .AddHours(14);
 
         var command = new CreateWorkOrderCommand(
-            Spot: Spot.C,
+            Spot: MechanicShop.Domain.Workorders.Enums.Spot.C,
             VehicleId: vehicle.Id,
             StartAt: scheduledAt,
             RepairTaskIds: [fakeRepairTaskId],
@@ -95,7 +96,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
     {
         var customer = CustomerFactory.CreateCustomer().Value;
         var vehicle = customer.Vehicles.First();
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
         var employee = EmployeeFactory.CreateEmployee().Value;
 
         await _context.Customers.AddAsync(customer, TestContext.Current.CancellationToken);
@@ -104,11 +105,11 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
              .AddDays(1)
              .AddHours(4);
 
-        var command = new CreateWorkOrderCommand(Spot.B, vehicle.Id, scheduledAt, [repairTask.Id], employee.Id);
+        var command = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.B, vehicle.Id, scheduledAt, [repairTask.Id], employee.Id);
         var result = await _mediator.Send(command, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
@@ -119,7 +120,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
     {
         var customer = CustomerFactory.CreateCustomer().Value;
         var vehicle = customer.Vehicles.First();
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min15).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min15).Value;
         var employee = EmployeeFactory.CreateEmployee().Value;
 
         await _context.Customers.AddAsync(customer, TestContext.Current.CancellationToken);
@@ -128,32 +129,32 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
          .AddDays(1)
          .AddHours(12);
 
-        var command = new CreateWorkOrderCommand(Spot.A, vehicle.Id, scheduledAt, [repairTask.Id], employee.Id);
+        var command = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.A, vehicle.Id, scheduledAt, [repairTask.Id], employee.Id);
         var result = await _mediator.Send(command, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
-        Assert.Contains(result.Errors, e => e.Code == "WorkOrder_TooShort");
+        Assert.Contains(result.Errors, e => e.Code == LocalizationKeys.WorkOrder.TooShort);
     }
 
     [Fact]
     public async Task Handle_WithMissingVehicle_ShouldFail()
     {
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
         var employee = EmployeeFactory.CreateEmployee().Value;
 
         await _context.RepairTasks.AddAsync(repairTask, TestContext.Current.CancellationToken);
         await _context.Employees.AddAsync(employee, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
               .AddDays(1)
               .AddHours(13);
 
-        var command = new CreateWorkOrderCommand(Spot.C, Guid.NewGuid(), scheduledAt, [repairTask.Id], employee.Id);
+        var command = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.C, Guid.NewGuid(), scheduledAt, [repairTask.Id], employee.Id);
         var result = await _mediator.Send(command, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
@@ -164,18 +165,18 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
     {
         var customer = CustomerFactory.CreateCustomer().Value;
         var vehicle = customer.Vehicles.First();
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
 
         await _context.Customers.AddAsync(customer, TestContext.Current.CancellationToken);
         await _context.Vehicles.AddAsync(vehicle, TestContext.Current.CancellationToken);
         await _context.RepairTasks.AddAsync(repairTask, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
              .AddDays(1)
              .AddHours(14);
 
-        var command = new CreateWorkOrderCommand(Spot.C, vehicle.Id, scheduledAt, [repairTask.Id], Guid.NewGuid());
+        var command = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.C, vehicle.Id, scheduledAt, [repairTask.Id], Guid.NewGuid());
         var result = await _mediator.Send(command, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
@@ -186,7 +187,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
     {
         var customer = CustomerFactory.CreateCustomer().Value;
         var vehicle = customer.Vehicles.First();
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
         var employee1 = EmployeeFactory.CreateEmployee().Value;
         var employee2 = EmployeeFactory.CreateEmployee().Value;
 
@@ -197,18 +198,18 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee2, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
            .AddDays(1)
            .AddHours(15);
 
-        var command1 = new CreateWorkOrderCommand(Spot.A, vehicle.Id, scheduledAt, [repairTask.Id], employee1.Id);
-        var command2 = new CreateWorkOrderCommand(Spot.B, vehicle.Id, scheduledAt, [repairTask.Id], employee2.Id);
+        var command1 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.A, vehicle.Id, scheduledAt, [repairTask.Id], employee1.Id);
+        var command2 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.B, vehicle.Id, scheduledAt, [repairTask.Id], employee2.Id);
 
         await _mediator.Send(command1, TestContext.Current.CancellationToken);
         var result = await _mediator.Send(command2, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
-        Assert.Equal("Vehicle_Overlapping_WorkOrders", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.VehicleScheduling.Conflict, result.TopError.Code);
     }
 
     [Fact]
@@ -219,7 +220,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         var customer2 = CustomerFactory.CreateCustomer().Value;
         var vehicle2 = customer2.Vehicles.First();
 
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
         var employee = EmployeeFactory.CreateEmployee().Value;
 
         await _context.Customers.AddAsync(customer1, TestContext.Current.CancellationToken);
@@ -230,18 +231,18 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero)
                   .AddDays(1)
                   .AddHours(16);
 
-        var command1 = new CreateWorkOrderCommand(Spot.A, vehicle1.Id, scheduledAt, [repairTask.Id], employee.Id);
-        var command2 = new CreateWorkOrderCommand(Spot.B, vehicle2.Id, scheduledAt, [repairTask.Id], employee.Id);
+        var command1 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.A, vehicle1.Id, scheduledAt, [repairTask.Id], employee.Id);
+        var command2 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.B, vehicle2.Id, scheduledAt, [repairTask.Id], employee.Id);
 
         await _mediator.Send(command1, TestContext.Current.CancellationToken);
         var result = await _mediator.Send(command2, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
-        Assert.Equal("Labor_Occupied", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.Employee.LaborOccupied, result.TopError.Code);
     }
 
     [Fact]
@@ -252,7 +253,7 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
 
         var customer = CustomerFactory.CreateCustomer(vehicles: [vehicle1, vehicle2]).Value;
 
-        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: RepairDurationInMinutes.Min60).Value;
+        var repairTask = RepairTaskFactory.CreateRepairTask(repairDurationInMinutes: MechanicShop.Domain.RepairTasks.Enums.RepairDurationInMinutes.Min60).Value;
         var employee1 = EmployeeFactory.CreateEmployee().Value;
         var employee2 = EmployeeFactory.CreateEmployee().Value;
 
@@ -264,15 +265,15 @@ public class CreateWorkOrderCommandHandlerTests(WebAppFactory factory)
         await _context.Employees.AddAsync(employee2, TestContext.Current.CancellationToken);
         await _context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var scheduledAt = DateTimeOffset.UtcNow.Date.AddDays(1).AddHours(17);
+        var scheduledAt = new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(1).AddHours(17);
 
-        var command1 = new CreateWorkOrderCommand(Spot.A, vehicle1.Id, scheduledAt, [repairTask.Id], employee1.Id);
-        var command2 = new CreateWorkOrderCommand(Spot.A, vehicle2.Id, scheduledAt, [repairTask.Id], employee2.Id);
+        var command1 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.A, vehicle1.Id, scheduledAt, [repairTask.Id], employee1.Id);
+        var command2 = new CreateWorkOrderCommand(MechanicShop.Domain.Workorders.Enums.Spot.A, vehicle2.Id, scheduledAt, [repairTask.Id], employee2.Id);
 
         await _mediator.Send(command1, TestContext.Current.CancellationToken);
         var result = await _mediator.Send(command2, TestContext.Current.CancellationToken);
 
         Assert.True(result.IsError);
-        Assert.Equal("MechanicShop_Spot_Full", result.TopError.Code);
+        Assert.Equal(LocalizationKeys.MechanicShop.SpotFull, result.TopError.Code);
     }
 }

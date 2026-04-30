@@ -1,7 +1,7 @@
-﻿using FluentValidation.TestHelper;
+using FluentValidation.TestHelper;
 
 using MechanicShop.Application.Features.Billing.Commands.IssueInvoice;
-
+using MechanicShop.Contracts.Common;
 using Xunit;
 
 namespace MechanicShop.Application.SubcutaneousTests.Features.Billing.Commands.IssueInvoice;
@@ -19,8 +19,7 @@ public class IssueInvoiceCommandValidatorTests
         // Act & Assert
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(c => c.WorkOrderId)
-              .WithErrorCode("WorkOrderId_Is_Required")
-              .WithErrorMessage("WorkOrderId is required.");
+              .WithErrorCode(LocalizationKeys.Validation.WorkOrderIdRequired);
     }
 
     [Fact]

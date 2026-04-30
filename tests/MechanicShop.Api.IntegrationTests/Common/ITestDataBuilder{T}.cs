@@ -1,4 +1,4 @@
-﻿using MechanicShop.Domain.RepairTasks;
+using MechanicShop.Domain.RepairTasks;
 using MechanicShop.Domain.Workorders;
 using MechanicShop.Domain.Workorders.Enums;
 using MechanicShop.Tests.Common.Security;
@@ -80,13 +80,13 @@ public class WorkOrderTestDataBuilder : ITestDataBuilder<WorkOrder>
 
     public WorkOrderTestDataBuilder ForToday(TimeOnly? from = null, TimeOnly? to = null)
     {
-        var today = DateTimeOffset.UtcNow.Date;
+        var today = DateTime.UtcNow.Date;
 
         var fromTime = from ?? new TimeOnly(9, 0);
         var toTime = to ?? new TimeOnly(11, 0);
 
-        _startAt = today.Add(fromTime.ToTimeSpan());
-        _endAt = today.Add(toTime.ToTimeSpan());
+        _startAt = new DateTimeOffset(today.Add(fromTime.ToTimeSpan()), TimeSpan.Zero);
+        _endAt = new DateTimeOffset(today.Add(toTime.ToTimeSpan()), TimeSpan.Zero);
 
         return this;
     }

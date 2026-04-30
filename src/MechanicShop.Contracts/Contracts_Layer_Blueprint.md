@@ -18,6 +18,7 @@ For example, a `Customer` Domain Entity might have private fields, behavioral me
 2. **Defining Responses:** Shaping how data is returned to the client in a secure, flattened, and optimized format (e.g., `OrderSummaryResponse`, `PaginatedListResponse`).
 3. **Surface-Level Validation:** Applying initial, low-level property validation (e.g., maximum string lengths, email regex formats, required fields) using pure `System.ComponentModel.DataAnnotations`.
 4. **Providing Shared Primitives:** Hosting enumerations (e.g., `OrderState`, `InvoiceStatus`) that need to be shared between the API, Domain, and external Clients.
+5. **Hosting Localization Keys:** Serving as the central registry for `LocalizationKeys`, ensuring that the API, Domain, and Blazor Client use the exact same strongly-typed keys for all user-facing messages.
 
 ### What is STRICTLY FORBIDDEN in this layer?
 
@@ -50,8 +51,9 @@ Because the Contracts Layer defines the communication vocabulary, other layers m
 The Contracts directory structure directly aligns with the features or conceptual Aggregates of the system.
 
 ```text
-src/ECommerceApp.Contracts/
+src/MechanicShop.Contracts/
 ├── Common/
+│   ├── LocalizationKeys.cs  <-- The System's Strongly-Typed Vocabulary
 │   ├── OrderState.cs
 │   ├── PaymentMethod.cs
 │   └── CountryCode.cs
@@ -76,7 +78,7 @@ src/ECommerceApp.Contracts/
 ### Detailed Breakdown of Directories
 
 - **`Common/`**: Contains shared data structures and Enumerations that dictate system states (e.g., `OrderState`). Storing Enums here ensures that a strongly-typed web client can use the exact same Enums as the backend Domain.
-- **`Requests/`**: A rigidly categorized folder structure holding all inbound payload definitions. Every controller endpoint that expects a body should have a corresponding `[Action]Request` class here. Grouped by aggregate/feature.
+- **`Requests/`**: A rigidly categorized folder structure holding all inbound payload definitions. Every controller action that expects a body should have a corresponding `[Action]Request` class here. Grouped by aggregate/feature.
 - **`Responses/`**: Holds all outbound payload definitions. These are optimized for the client’s screen or data needs, fully decoupled from the internal database schema.
 
 ---
@@ -99,7 +101,18 @@ Contracts should avoid deep inheritance hierarchies. An API payload should be re
 
 ---
 
-## 5. Implementation Guidelines & Code Examples
+## 5. Localization & Strongly-Typed Keys
+
+The Contracts layer hosts the `LocalizationKeys` class. This is the **Supreme Dictionary** of the system.
+
+- **No Magic Strings**: Every error message, validation rule, and UI label that requires translation MUST have a constant in `LocalizationKeys`.
+- **Cross-Layer Parity**: Because the Blazor Client and the API both reference the Contracts layer, they use the exact same keys. The Client knows precisely which key to use for a `CustomerNotFound` error because the API returns that specific key in the `Error.Code`.
+- **Shared Resources**: Every key in `LocalizationKeys` MUST have a matching entry in `SharedResource.en.json` and `SharedResource.ar.json` within the API project.
+- **DataAnnotation Integration**: Validation attributes such as `[Required(ErrorMessage = LocalizationKeys.Validation.EnglishNameRequired)]` are picked up at runtime by the API's `InvalidModelStateResponseFactory` (registered in `MechanicShop.Api/DependencyInjection.cs` `AddValidation()`) and translated through the same `IStringLocalizer<SharedResource>` used by FluentValidation and domain errors. The `ErrorMessage` value IS the localization key — never a raw English string.
+
+---
+
+## 6. Implementation Guidelines & Code Examples
 
 Adhere to absolute simplicity when crafting Contracts.
 
@@ -169,7 +182,7 @@ public record OrderLineItemResponse(
 
 ---
 
-## 6. Anti-Patterns & "Code Smells" (The Rejection Criteria)
+## 7. Anti-Patterns & "Code Smells" (The Rejection Criteria)
 
 PR submissions altering the Contracts Layer will be rigorously scrutinized. The following practices mandate an instant rejection.
 
@@ -196,7 +209,7 @@ PR submissions altering the Contracts Layer will be rigorously scrutinized. The 
 
 ---
 
-## 7. Registration & Dependency Injection
+## 8. Registration & Dependency Injection
 
 Because the Contracts Layer simply defines vocabulary (classes, records, and enums) using system primitives, it executes no underlying functionality.
 
@@ -206,7 +219,7 @@ You will never register a service, interface, or lifetime scoped context in the 
 
 ---
 
-## 8. Advanced Contract Mechanics
+## 9. Advanced Contract Mechanics
 
 ### 8.1. Strict Mapping Rules (The Circular Dependency Trap)
 
@@ -216,7 +229,7 @@ A common mistake made by developers transitioning to Clean Architecture is placi
 If a `CreateOrderRequest` object contains a method `public CreateOrderCommand ToCommand()`, then the `Contracts` project must hold a physical assembly reference to the `Application` project (where `CreateOrderCommand` lives). Conversely, the `Application` project needs to reference the `Contracts` project if it intends to return a `Response` DTO directly. This creates a fatal **Circular Dependency** and tightly couples the external schema to the internal behavior.
 
 **The Right Way:**
-Contract DTOs must remain purely anemic. The conversion of a `CreateOrderRequest` into a `CreateOrderCommand` (or a `Customer` into a `CustomerResponse`) must happen exactly at the boundary—usually within the **API / Presentation Layer** (in the controller/endpoint) or within the **Application Layer** (using a tool like Mapster, AutoMapper, or manual mapping functions).
+Contract DTOs must remain purely anemic. The conversion of a `CreateOrderRequest` into a `CreateOrderCommand` (or a `Customer` into a `CustomerResponse`) must happen exactly at the boundary—usually within the **API / Presentation Layer** (in the controller) or within the **Application Layer** (using a tool like Mapster, AutoMapper, or manual mapping functions).
 
 ### 8.2. Standardized Wrappers & Pagination
 

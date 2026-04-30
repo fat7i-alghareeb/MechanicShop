@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using MechanicShop.Api.IntegrationTests.Common;
 using MechanicShop.Application.Common.Interfaces;
@@ -199,7 +199,7 @@ public class WorkOrdersControllerTests(WebAppFactory webAppFactory)
         {
             Spot = Contracts.Common.Spot.B,
             VehicleId = vehicle.Id,
-            StartAtUtc = DateTimeOffset.UtcNow.Date.AddDays(1).AddHours(12),
+            StartAtUtc = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(1).AddHours(12), TimeSpan.Zero),
             LaborId = laborId,
             RepairTaskIds = repairTaskIds,
         };
@@ -263,7 +263,7 @@ public class WorkOrdersControllerTests(WebAppFactory webAppFactory)
         {
             Spot = Contracts.Common.Spot.A,
             VehicleId = Guid.NewGuid(),
-            StartAtUtc = DateTime.UtcNow.AddHours(1),
+            StartAtUtc = DateTimeOffset.UtcNow.AddHours(1),
             RepairTaskIds = [Guid.NewGuid()],
             LaborId = Guid.NewGuid(),
         };
@@ -300,7 +300,7 @@ public class WorkOrdersControllerTests(WebAppFactory webAppFactory)
 
         var request = new RelocateWorkOrderRequest
         {
-            NewStartAtUtc = DateTime.UtcNow.AddHours(2),
+            NewStartAtUtc = DateTimeOffset.UtcNow.AddHours(2),
             NewSpot = Contracts.Common.Spot.B,
         };
 
@@ -332,7 +332,7 @@ public class WorkOrdersControllerTests(WebAppFactory webAppFactory)
 
         var request = new RelocateWorkOrderRequest
         {
-            NewStartAtUtc = DateTime.UtcNow.AddHours(2),
+            NewStartAtUtc = DateTimeOffset.UtcNow.AddHours(2),
             NewSpot = Contracts.Common.Spot.B,
         };
 

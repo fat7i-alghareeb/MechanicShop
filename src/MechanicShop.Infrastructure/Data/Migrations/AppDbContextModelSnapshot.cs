@@ -206,9 +206,8 @@ namespace MechanicShop.Infrastructure.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<string>("EstimatedDurationInMins")
-                        .IsRequired()
-                        .HasColumnType("text");
+                    b.Property<int>("EstimatedDurationInMins")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("LaborCost")
                         .HasColumnType("decimal(18,2)");

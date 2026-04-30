@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.RepairTasks.Commands.CreateRepairTask;
 
@@ -7,17 +8,17 @@ public sealed class CreateRepairTaskPartCommandValidator : AbstractValidator<Cre
     public CreateRepairTaskPartCommandValidator()
     {
         RuleFor(x => x.NameEn)
-            .NotEmpty().WithMessage("Part English name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.PartEnglishNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.NameAr)
-            .NotEmpty().WithMessage("Part Arabic name is required.")
+            .NotEmpty().WithMessage(LocalizationKeys.Validation.PartArabicNameRequired)
             .MaximumLength(100);
 
         RuleFor(x => x.Cost)
-            .GreaterThan(0).WithMessage("Part cost must be greater than 0.");
+            .GreaterThan(0).WithMessage(LocalizationKeys.Validation.PartCostPositive);
 
         RuleFor(x => x.Quantity)
-            .GreaterThan(0).WithMessage("Quantity must be at least 1.");
+            .GreaterThan(0).WithMessage(LocalizationKeys.Validation.PartQuantityPositive);
     }
 }

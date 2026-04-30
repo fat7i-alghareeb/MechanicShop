@@ -1,4 +1,5 @@
 using FluentValidation;
+using MechanicShop.Contracts.Common;
 
 namespace MechanicShop.Application.Features.WorkOrders.Queries.GetWorkOrderByIdQuery;
 
@@ -8,7 +9,6 @@ public sealed class GetAppointmentByIdQueryValidator : AbstractValidator<GetWork
     {
         RuleFor(request => request.WorkOrderId)
             .NotEmpty()
-            .WithErrorCode("WorkOrderId_Is_Required")
-            .WithMessage("WorkOrderId is required.");
+            .WithMessage(LocalizationKeys.Validation.WorkOrderIdRequired);
     }
 }

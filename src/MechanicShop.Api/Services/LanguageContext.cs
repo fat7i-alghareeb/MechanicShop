@@ -1,31 +1,18 @@
 using MechanicShop.Application.Common.Interfaces;
-using MechanicShop.Infrastructure.Settings;
 
-using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Localization;
 
 namespace MechanicShop.Api.Services;
 
 /// <summary>
-/// Resolves the user's requested language from the Accept-Language HTTP header.
-/// Falls back to the configured DefaultLanguage when the header is absent or unsupported.
-/// Registered as Scoped so it is re-evaluated on every request.
+/// Read-only accessor for the request culture resolved by
+/// <see cref="Microsoft.AspNetCore.Builder.RequestLocalizationMiddleware"/>.
+/// Async-safe: never mutates <see cref="System.Globalization.CultureInfo.CurrentUICulture"/>.
 /// </summary>
-public sealed class LanguageContext : ILanguageContext
+public sealed class LanguageContext(IHttpContextAccessor accessor) : ILanguageContext
 {
-    private static readonly HashSet<string> SupportedLanguages = ["en", "ar"];
-
-    public string Language { get; }
-
-    public LanguageContext(IHttpContextAccessor httpContextAccessor, IOptions<AppSettings> appSettings)
-    {
-        var headerValue = httpContextAccessor.HttpContext?
-            .Request.Headers["Accept-Language"]
-            .FirstOrDefault();
-
-        var resolved = headerValue?.Split(',', ';', ' ')
-            .Select(v => v.Trim().ToLowerInvariant())
-            .FirstOrDefault(v => SupportedLanguages.Contains(v));
-
-        Language = resolved ?? appSettings.Value.DefaultLanguage;
-    }
+    public string Language =>
+        accessor.HttpContext?.Features.Get<IRequestCultureFeature>()
+            ?.RequestCulture.UICulture.TwoLetterISOLanguageName
+        ?? "en";
 }

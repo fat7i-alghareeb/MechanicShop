@@ -1,5 +1,6 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Domain.Common.Results;
+using MechanicShop.Domain.Workorders;
 using MechanicShop.Domain.Workorders.Enums;
 using MechanicShop.Infrastructure.Settings;
 
@@ -24,7 +25,7 @@ public class WorkOrderPolicy(IOptions<AppSettings> options, IAppDbContext contex
             ct);
 
         return isOccupied
-             ? Error.Conflict("MechanicShop_Spot_Full", "The selected time slot is unavailable for the requested services.")
+             ? WorkOrderErrors.SpotFull
              : Result.Success;
     }
 
@@ -32,9 +33,7 @@ public class WorkOrderPolicy(IOptions<AppSettings> options, IAppDbContext contex
     {
         if ((endAt - startAt) < TimeSpan.FromMinutes(_appSettings.MinimumAppointmentDurationInMinutes))
         {
-            return Error.Conflict(
-                "WorkOrder_TooShort",
-                $"WorkOrder duration must be at least {_appSettings.MinimumAppointmentDurationInMinutes} minutes.");
+            return WorkOrderErrors.TooShort(_appSettings.MinimumAppointmentDurationInMinutes);
         }
 
         return Result.Success;
@@ -51,8 +50,8 @@ public class WorkOrderPolicy(IOptions<AppSettings> options, IAppDbContext contex
 
     public bool IsOutsideOperatingHours(DateTimeOffset startAt, TimeSpan duration)
     {
-        var opening = startAt.Date.Add(_appSettings.OpeningTime.ToTimeSpan());
-        var closing = startAt.Date.Add(_appSettings.ClosingTime.ToTimeSpan());
+        var opening = new DateTimeOffset(startAt.Date.Add(_appSettings.OpeningTime.ToTimeSpan()), TimeSpan.Zero);
+        var closing = new DateTimeOffset(startAt.Date.Add(_appSettings.ClosingTime.ToTimeSpan()), TimeSpan.Zero);
         var endAt = startAt + duration;
 
         return startAt < opening || endAt > closing;
