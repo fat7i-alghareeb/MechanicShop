@@ -1,5 +1,6 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Billing.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
@@ -19,10 +20,11 @@ public class GetInvoiceByIdQueryHandler(
     {
         var lang = languageContext.Language;
 
+        var jsonKey = lang == Languages.Ar ? "Ar" : "En";
         logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract Name->>''{JsonKey}'' and Description->>''{JsonKey}'' from JSONB columns. Full bilingual load: DISABLED.",
-            nameof(GetInvoiceByIdQuery), lang, lang == "ar" ? "Ar" : "En", lang == "ar" ? "Ar" : "En");
+            nameof(GetInvoiceByIdQuery), lang, jsonKey, jsonKey);
 
         var invoice = await context.Invoices.AsNoTracking()
             .Include(i => i.LineItems)
@@ -38,8 +40,6 @@ public class GetInvoiceByIdQueryHandler(
         }
 
         // Use language-aware mapper
-        var isAr = lang == "ar";
-
         return new InvoiceDto
         {
             InvoiceId = invoice.Id,
@@ -47,7 +47,11 @@ public class GetInvoiceByIdQueryHandler(
             Customer = invoice.WorkOrder!.Vehicle!.Customer is null ? null : new Application.Features.Customers.Dtos.CustomerDto
             {
                 CustomerId = invoice.WorkOrder.Vehicle.Customer!.Id,
-                Name = isAr ? invoice.WorkOrder.Vehicle.Customer.Name.Ar : invoice.WorkOrder.Vehicle.Customer.Name.En,
+                Name = lang switch
+                {
+                    Languages.Ar => invoice.WorkOrder.Vehicle.Customer.Name.Ar,
+                    _ => invoice.WorkOrder.Vehicle.Customer.Name.En
+                },
                 Email = invoice.WorkOrder.Vehicle.Customer.Email!,
                 PhoneNumber = invoice.WorkOrder.Vehicle.Customer.PhoneNumber!,
                 Vehicles = []
@@ -68,7 +72,11 @@ public class GetInvoiceByIdQueryHandler(
             {
                 InvoiceId = x.InvoiceId,
                 LineNumber = x.LineNumber,
-                Description = isAr ? x.Description.Ar : x.Description.En,
+                Description = lang switch
+                {
+                    Languages.Ar => x.Description.Ar,
+                    _ => x.Description.En
+                },
                 Quantity = x.Quantity,
                 UnitPrice = x.UnitPrice,
                 LineTotal = x.LineTotal

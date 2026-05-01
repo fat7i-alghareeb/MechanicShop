@@ -1,4 +1,5 @@
 using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Contracts.Common;
 
 using Microsoft.AspNetCore.Localization;
 
@@ -14,5 +15,5 @@ public sealed class LanguageContext(IHttpContextAccessor accessor) : ILanguageCo
     public string Language =>
         accessor.HttpContext?.Features.Get<IRequestCultureFeature>()
             ?.RequestCulture.UICulture.TwoLetterISOLanguageName
-        ?? "en";
+        ?? Languages.Default;
 }

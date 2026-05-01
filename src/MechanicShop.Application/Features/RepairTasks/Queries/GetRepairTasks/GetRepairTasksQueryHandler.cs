@@ -1,5 +1,6 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.RepairTasks.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
@@ -26,21 +27,21 @@ public class GetRepairTasksQueryHandler(
         _logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract Name->>''{JsonKey}'' from the JSONB columns. Full bilingual load: DISABLED.",
-            nameof(GetRepairTasksQuery), lang, lang == "ar" ? "Ar" : "En");
+            nameof(GetRepairTasksQuery), lang, lang == Languages.Ar ? "Ar" : "En");
 
         var repairTasks = await _context.RepairTasks
             .AsNoTracking()
             .Select(rt => new RepairTaskDto
             {
                 RepairTaskId = rt.Id,
-                Name = lang == "ar" ? rt.Name.Ar : rt.Name.En,
+                Name = lang == Languages.Ar ? rt.Name.Ar : rt.Name.En,
                 LaborCost = rt.LaborCost,
                 EstimatedDurationInMins = rt.EstimatedDurationInMins,
                 TotalCost = rt.LaborCost + rt.Parts.Sum(p => p.Cost * p.Quantity),
                 Parts = rt.Parts.Select(p => new PartDto
                 {
                     PartId = p.Id,
-                    Name = lang == "ar" ? p.Name.Ar : p.Name.En,
+                    Name = lang == Languages.Ar ? p.Name.Ar : p.Name.En,
                     Cost = p.Cost,
                     Quantity = p.Quantity
                 }).ToList()

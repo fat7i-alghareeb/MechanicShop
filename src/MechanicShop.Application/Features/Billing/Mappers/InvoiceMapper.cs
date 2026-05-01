@@ -1,15 +1,15 @@
 using MechanicShop.Application.Features.Billing.Dtos;
 using MechanicShop.Application.Features.Customers.Mappers;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Workorders.Billing;
 
 namespace MechanicShop.Application.Features.Billing.Mappers;
 
 public static class InvoiceMapper
 {
-    public static InvoiceDto ToDto(this Invoice invoice, string language = "en")
+    public static InvoiceDto ToDto(this Invoice invoice, string language = Languages.Default)
     {
         ArgumentNullException.ThrowIfNull(invoice);
-        var isAr = language == "ar";
 
         return new InvoiceDto
         {
@@ -27,27 +27,29 @@ public static class InvoiceMapper
         };
     }
 
-    public static List<InvoiceDto> ToDtos(this IEnumerable<Invoice> entities, string language = "en")
+    public static List<InvoiceDto> ToDtos(this IEnumerable<Invoice> entities, string language = Languages.Default)
     {
         return [.. entities.Select(e => e.ToDto(language))];
     }
 
-    public static InvoiceLineItemDto ToDto(this InvoiceLineItem item, string language = "en")
+    public static InvoiceLineItemDto ToDto(this InvoiceLineItem item, string language = Languages.Default)
     {
-        var isAr = language == "ar";
-
         return new InvoiceLineItemDto
         {
             InvoiceId = item.InvoiceId,
             LineNumber = item.LineNumber,
-            Description = isAr ? item.Description.Ar : item.Description.En,
+            Description = language switch
+            {
+                Languages.Ar => item.Description.Ar,
+                _ => item.Description.En,
+            },
             Quantity = item.Quantity,
             UnitPrice = item.UnitPrice,
             LineTotal = item.LineTotal
         };
     }
 
-    public static List<InvoiceLineItemDto> ToDtos(this IEnumerable<InvoiceLineItem> entities, string language = "en")
+    public static List<InvoiceLineItemDto> ToDtos(this IEnumerable<InvoiceLineItem> entities, string language = Languages.Default)
     {
         return [.. entities.Select(e => e.ToDto(language))];
     }

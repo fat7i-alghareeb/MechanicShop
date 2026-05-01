@@ -1,4 +1,5 @@
 using MechanicShop.Application.Features.RepairTasks.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.RepairTasks;
 using MechanicShop.Domain.RepairTasks.Parts;
 
@@ -11,15 +12,18 @@ public static class RepairTaskMapper
     /// in the requested language. Used by command handlers that
     /// still return a DTO after a mutation (create/get-by-id).
     /// </summary>
-    public static RepairTaskDto ToDto(this RepairTask entity, string language = "en")
+    public static RepairTaskDto ToDto(this RepairTask entity, string language = Languages.Default)
     {
         ArgumentNullException.ThrowIfNull(entity);
-        var isAr = language == "ar";
 
         return new RepairTaskDto
         {
             RepairTaskId = entity.Id,
-            Name = isAr ? entity.Name.Ar : entity.Name.En,
+            Name = language switch
+            {
+                Languages.Ar => entity.Name.Ar,
+                _ => entity.Name.En,
+            },
             LaborCost = entity.LaborCost,
             TotalCost = entity.TotalCost,
             EstimatedDurationInMins = entity.EstimatedDurationInMins,
@@ -27,26 +31,29 @@ public static class RepairTaskMapper
         };
     }
 
-    public static List<RepairTaskDto> ToDtos(this IEnumerable<RepairTask> entities, string language = "en")
+    public static List<RepairTaskDto> ToDtos(this IEnumerable<RepairTask> entities, string language = Languages.Default)
     {
         return [.. entities.Select(e => e.ToDto(language))];
     }
 
-    public static PartDto ToDto(this Part entity, string language = "en")
+    public static PartDto ToDto(this Part entity, string language = Languages.Default)
     {
         ArgumentNullException.ThrowIfNull(entity);
-        var isAr = language == "ar";
 
         return new PartDto
         {
             PartId = entity.Id,
-            Name = isAr ? entity.Name.Ar : entity.Name.En,
+            Name = language switch
+            {
+                Languages.Ar => entity.Name.Ar,
+                _ => entity.Name.En,
+            },
             Cost = entity.Cost,
             Quantity = entity.Quantity
         };
     }
 
-    public static List<PartDto> ToDtos(this IEnumerable<Part> entities, string language = "en")
+    public static List<PartDto> ToDtos(this IEnumerable<Part> entities, string language = Languages.Default)
     {
         return [.. entities.Select(e => e.ToDto(language))];
     }

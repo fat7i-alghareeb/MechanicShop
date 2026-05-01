@@ -2,6 +2,7 @@ using MechanicShop.Application.Common.Errors;
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Billing.Dtos;
 using MechanicShop.Application.Features.Billing.Mappers;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Constamts;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Workorders.Billing;
@@ -46,7 +47,7 @@ public class IssueInvoiceCommandHandler(
             return ApplicationErrors.WorkOrderNotFound;
         }
 
-        if (workOrder.State != WorkOrderState.Completed)
+        if (workOrder.State != Domain.Workorders.Enums.WorkOrderState.Completed)
         {
             _logger.LogWarning("Invoice issuance rejected. WorkOrder {WorkOrderId} is not in completed.", command.WorkOrderId);
 
@@ -58,7 +59,7 @@ public class IssueInvoiceCommandHandler(
         var lineItems = new List<InvoiceLineItem>();
 
         var lineNumber = 1;
-        var isAr = _languageContext.Language == "ar";
+        var isAr = _languageContext.Language == Languages.Ar;
 
         foreach (var (task, taskIndex) in workOrder.RepairTasks.Select((t, i) => (t, i + 1)))
         {

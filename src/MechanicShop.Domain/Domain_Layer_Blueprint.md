@@ -358,7 +358,7 @@ Any codebase submission attempting to corrupt the sanctity of the Domain Layer w
 4. 🚨 **Bilingual String Pollution (Separate Columns):**
    - **The Wrong Way**: `public string NameEn { get; set; } public string NameAr { get; set; }`
    - **Why it's rejected**: It pollutes the database table with redundant columns and makes the model inflexible.
-   - **The Right Way**: Use the `LocalizedText` Value Object: `public LocalizedText Name { get; private set; }`. Ensure the matching `LocalizationKeys` exist for error reporting.
+   - **The Right Way**: Use the `LocalizedText` Value Object: `public LocalizedText Name { get; private set; }`. Ensure the matching `LocalizationKeys` exist for error reporting and `Languages` constants are used in any language-specific logic.
 
 5. 🚨 **Domain Instantiation Bypassing Validation:**
    - **The Wrong Way:** Utilizing a `public Order(...)` constructor. Constructors cannot easily perform asynchronous work and usually cannot gracefully return a `Result<T>` struct (they return the object itself).

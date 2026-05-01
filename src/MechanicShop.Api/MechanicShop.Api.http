@@ -26,7 +26,7 @@
 @tireRotationServiceId = A376B5D1-6B2D-4DD8-883E-D3D1721C1316
 @brakeReplacementServiceId = 4FA0BE55-06F6-4616-B086-E1F0C9354CD8
 
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOWE1OTEyOS02YzIwLTQxN2EtODM0ZC0xMWEyMDhkMzJkOTYiLCJlbWFpbCI6InBtQGxvY2FsaG9zdCIsInJvbGUiOiJNYW5hZ2VyIiwibmJmIjoxNzc3NTM1MDk3LCJleHAiOjE3Nzc1Mzg2OTcsImlhdCI6MTc3NzUzNTA5NywiaXNzIjoibG9jYWxob3N0IiwiYXVkIjoibG9jYWxob3N0In0.wItQD_VExIniW4P7KRXR6d-TkFiCyEAUeZTZHP1Af0M
+@token =eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOWE1OTEyOS02YzIwLTQxN2EtODM0ZC0xMWEyMDhkMzJkOTYiLCJlbWFpbCI6InBtQGxvY2FsaG9zdCIsInJvbGUiOiJNYW5hZ2VyIiwibmJmIjoxNzc3NjE2Nzg4LCJleHAiOjE3Nzc2MjAzODgsImlhdCI6MTc3NzYxNjc4OCwiaXNzIjoibG9jYWxob3N0IiwiYXVkIjoibG9jYWxob3N0In0.Yk6SRbLdh2nPZ64qTWW2bs-w9kyeAurd201vUfHUuk8
 @workOrderId = c3fffd7e-02ee-4e1e-9f8c-71defbd862b0
 
 ### Get OpenAPI document
@@ -35,6 +35,10 @@ GET https://localhost:7007/openapi/v1.json
 
 ### Get all customers
 GET {{baseUrl}}/v1/customers
+Authorization: Bearer {{token}}
+### Get all customers AR
+GET {{baseUrl}}/v1/customers
+Accept-Language: ar
 Authorization: Bearer {{token}}
 
 ### Get a customer

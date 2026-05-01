@@ -1,5 +1,6 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Labors.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Identity;
 
@@ -24,10 +25,11 @@ public class GetLaborsQueryHandler(
     {
         var lang = _languageContext.Language;
 
+        var jsonKey = lang == Languages.Ar ? "Ar" : "En";
         _logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract FirstName->>''{JsonKey}'' and LastName->>''{JsonKey}'' from JSONB columns. Full bilingual load: DISABLED.",
-            nameof(GetLaborsQuery), lang, lang == "ar" ? "Ar" : "En", lang == "ar" ? "Ar" : "En");
+            nameof(GetLaborsQuery), lang, jsonKey, jsonKey);
 
         var labors = await _context.Employees
             .AsNoTracking()
@@ -35,7 +37,7 @@ public class GetLaborsQueryHandler(
             .Select(e => new LaborDto
             {
                 LaborId = e.Id,
-                Name = lang == "ar"
+                Name = lang == Languages.Ar
                     ? e.FirstName.Ar + " " + e.LastName.Ar
                     : e.FirstName.En + " " + e.LastName.En
             })

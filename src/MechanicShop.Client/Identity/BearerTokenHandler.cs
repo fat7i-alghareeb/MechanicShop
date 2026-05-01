@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 
 namespace MechanicShop.Client.Identity;
@@ -14,6 +15,9 @@ public class BearerTokenHandler(IAccountManagement accountManagement) : Delegati
         {
             return await base.SendAsync(request, cancellationToken);
         }
+
+        request.Headers.AcceptLanguage.Clear();
+        request.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName));
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", authResult.AccessToken);
 

@@ -2,6 +2,7 @@ using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Common.Models;
 using MechanicShop.Application.Features.Customers.Dtos;
 using MechanicShop.Application.Features.WorkOrders.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Workorders;
 
@@ -29,7 +30,7 @@ public class GetWorkOrdersQueryHandler(
         _logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract Name->>''{JsonKey}'' from JSONB columns. Full bilingual load: DISABLED.",
-            nameof(GetWorkOrdersQuery), lang, lang == "ar" ? "Ar" : "En");
+            nameof(GetWorkOrdersQuery), lang, lang == Languages.Ar ? "Ar" : "En");
 
         var workOrdersQuery = _context.WorkOrders.AsNoTracking()
             .Include(wo => wo.Vehicle!)
@@ -67,16 +68,16 @@ public class GetWorkOrdersQueryHandler(
                       wo.Vehicle.Year,
                       wo.Vehicle.LicensePlate!),
                   // Language-conditional JSON path projection — EF Core -> PostgreSQL ->>'Ar' / ->>'En'
-                  Customer = lang == "ar"
+                  Customer = lang == Languages.Ar
                       ? wo.Vehicle!.Customer!.Name.Ar
                       : wo.Vehicle!.Customer!.Name.En,
                   Labor = wo.Labor != null
-                    ? (lang == "ar"
+                    ? (lang == Languages.Ar
                         ? wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar
                         : wo.Labor.FirstName.En + " " + wo.Labor.LastName.En)
                     : null,
                   State = wo.State,
-                  RepairTasks = lang == "ar"
+                  RepairTasks = lang == Languages.Ar
                       ? wo.RepairTasks.Select(rt => rt.Name.Ar).ToList()
                       : wo.RepairTasks.Select(rt => rt.Name.En).ToList()
               })

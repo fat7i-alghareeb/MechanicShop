@@ -1,4 +1,7 @@
 using System.Text.Json.Nodes;
+
+using MechanicShop.Contracts.Common;
+
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -23,15 +26,11 @@ internal sealed class AcceptLanguageOperationTransformer : IOpenApiOperationTran
             Schema = new OpenApiSchema
             {
                 Type = JsonSchemaType.String,
-                Default = JsonValue.Create("en"),
-                Enum = new List<JsonNode>
-                {
-                    JsonValue.Create("en")!,
-                    JsonValue.Create("ar")!
-                },
+                Default = JsonValue.Create(Languages.Default),
+                Enum = [.. Languages.All.Select(code => (JsonNode)JsonValue.Create(code)!)],
                 Title = "Accept-Language Options"
             },
-            Description = "The preferred language for the response (en or ar)."
+            Description = $"The preferred language for the response ({string.Join(" or ", Languages.All)})."
         });
 
         return Task.CompletedTask;

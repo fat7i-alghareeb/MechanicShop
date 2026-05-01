@@ -112,7 +112,9 @@ Because requests cross massive internal layers, traceability is paramount. The s
 
 **Bilingual Projection Logging**: To verify the strict performance constraint (fetching only the requested language), all query handlers must log their projection using the `[Projection]` prefix, explicitly stating the language being extracted from JSONB (e.g., `[Projection] Fetching Name.Ar from JSONB`).
 
-**Culture-Aware Caching**: The `CachingBehavior` automatically partitions the cache by culture code (e.g., `query-key_ar`) for queries that implement `ICachedQuery` with `IsCultureAware = true`.
+**Culture-Aware Caching**: The `CachingBehavior` automatically partitions the cache by culture code (e.g., `query-key_ar`) using `ILanguageContext.Language` for queries that implement `ICachedQuery` with `IsCultureAware = true`.
+
+**The Languages Registry**: To eliminate magic strings, all language-based logic must utilize the `MechanicShop.Contracts.Common.Languages` static class, which defines canonical constants for `En`, `Ar`, and the `Default` language.
 
 ---
 

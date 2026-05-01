@@ -2,6 +2,7 @@ using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Labors.Dtos;
 using MechanicShop.Application.Features.RepairTasks.Dtos;
 using MechanicShop.Application.Features.Scheduling.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Customers.Vehicles;
 using MechanicShop.Domain.Workorders.Enums;
@@ -51,7 +52,7 @@ public class GetDailyScheduleQueryHandler(
             Spots = []
         };
 
-        foreach (var spot in Enum.GetValues<Spot>())
+        foreach (var spot in Enum.GetValues<Domain.Workorders.Enums.Spot>())
         {
             var current = localStart;
             var slots = new List<AvailabilitySlotDto>();
@@ -84,15 +85,21 @@ public class GetDailyScheduleQueryHandler(
                             Labor = wo.Labor is null ? null : new LaborDto
                             {
                                 LaborId = wo.Labor.Id,
-                                Name = lang == "ar"
-                                    ? wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar
-                                    : wo.Labor.FirstName.En + " " + wo.Labor.LastName.En
+                                Name = lang switch
+                                {
+                                    Languages.Ar => wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar,
+                                    _ => wo.Labor.FirstName.En + " " + wo.Labor.LastName.En,
+                                }
                             },
                             IsOccupied = true,
                             RepairTasks = wo.RepairTasks.Select(rt => new RepairTaskDto
                             {
                                 RepairTaskId = rt.Id,
-                                Name = lang == "ar" ? rt.Name.Ar : rt.Name.En,
+                                Name = lang switch
+                                {
+                                    Languages.Ar => rt.Name.Ar,
+                                    _ => rt.Name.En,
+                                },
                                 LaborCost = rt.LaborCost,
                                 EstimatedDurationInMins = rt.EstimatedDurationInMins,
                                 TotalCost = rt.TotalCost,

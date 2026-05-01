@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using FluentValidation.Results;
 using MechanicShop.Application.Common.Behaviours;
 using MechanicShop.Application.Features.WorkOrders.Commands.CreateWorkOrder;
@@ -67,8 +67,8 @@ public class ValidationBehaviorTests
 
         // Assert
         Assert.True(result.IsError);
-        Assert.Equal("property1", result.TopError.Code);
-        Assert.Equal("property1 is invalid", result.TopError.Description);
+        Assert.Equal("property1", result.TopError.PropertyName);
+        Assert.Equal("property1 is invalid", result.TopError.Code);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using MechanicShop.Application.Features.Customers.Dtos;
 using MechanicShop.Application.Features.Labors.Dtos;
 using MechanicShop.Application.Features.RepairTasks.Dtos;
 using MechanicShop.Application.Features.WorkOrders.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
@@ -30,7 +31,7 @@ public class GetWorkOrderByIdQueryHandler(
         _logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract JSONB fields Name->>''{JsonKey}''. Full bilingual load: DISABLED.",
-            nameof(GetWorkOrderByIdQuery), lang, lang == "ar" ? "Ar" : "En");
+            nameof(GetWorkOrderByIdQuery), lang, lang == Languages.Ar ? "Ar" : "En");
 
         var workOrder = await _context.WorkOrders
             .AsNoTracking()
@@ -57,21 +58,21 @@ public class GetWorkOrderByIdQueryHandler(
                 Labor = wo.Labor == null ? null : new LaborDto
                 {
                     LaborId = wo.LaborId,
-                    Name = lang == "ar"
+                    Name = lang == Languages.Ar
                         ? wo.Labor.FirstName.Ar + " " + wo.Labor.LastName.Ar
                         : wo.Labor.FirstName.En + " " + wo.Labor.LastName.En
                 },
                 RepairTasks = wo.RepairTasks.Select(rt => new RepairTaskDto
                 {
                     RepairTaskId = rt.Id,
-                    Name = lang == "ar" ? rt.Name.Ar : rt.Name.En,
+                    Name = lang == Languages.Ar ? rt.Name.Ar : rt.Name.En,
                     LaborCost = rt.LaborCost,
                     EstimatedDurationInMins = rt.EstimatedDurationInMins,
                     TotalCost = rt.LaborCost + rt.Parts.Sum(p => p.Cost * p.Quantity),
                     Parts = rt.Parts.Select(p => new PartDto
                     {
                         PartId = p.Id,
-                        Name = lang == "ar" ? p.Name.Ar : p.Name.En,
+                        Name = lang == Languages.Ar ? p.Name.Ar : p.Name.En,
                         Cost = p.Cost,
                         Quantity = p.Quantity
                     }).ToList()

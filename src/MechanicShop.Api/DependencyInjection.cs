@@ -9,6 +9,7 @@ using MechanicShop.Api.Infrastructure;
 using MechanicShop.Api.OpenApi.Transformers;
 using MechanicShop.Api.Services;
 using MechanicShop.Application.Common.Interfaces;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Infrastructure.Settings;
 
 using Microsoft.AspNetCore.Mvc;
@@ -257,9 +258,9 @@ public static class DependencyInjection
         // 0. Request localization must run before anything that produces user-facing
         //    text so error/problem responses use the requested culture.
         app.UseRequestLocalization(new RequestLocalizationOptions()
-            .SetDefaultCulture("en")
-            .AddSupportedCultures("en", "ar")
-            .AddSupportedUICultures("en", "ar"));
+            .SetDefaultCulture(Languages.Default)
+            .AddSupportedCultures(Languages.All)
+            .AddSupportedUICultures(Languages.All));
 
         // 1. Exception handling should be FIRST to catch all errors
         app.UseExceptionHandler();

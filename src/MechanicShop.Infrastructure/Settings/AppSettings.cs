@@ -1,3 +1,5 @@
+using MechanicShop.Contracts.Common;
+
 namespace MechanicShop.Infrastructure.Settings;
 
 public class AppSettings
@@ -19,5 +21,5 @@ public class AppSettings
     /// The default language used when the Accept-Language header is absent or unsupported.
     /// Supported values: "en" (English), "ar" (Arabic). Defaults to "en".
     /// </summary>
-    public string DefaultLanguage { get; set; } = "en";
+    public string DefaultLanguage { get; set; } = Languages.Default;
 }

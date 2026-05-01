@@ -1,5 +1,6 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Customers.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 
 using MediatR;
@@ -26,7 +27,7 @@ public class GetCustomerByIdQueryHandler(
         _logger.LogInformation(
             "[Projection] {QueryName} — Language='{Language}'. " +
             "PostgreSQL will extract Name->>''{JsonKey}'' from the JSONB column. Full bilingual load: DISABLED.",
-            nameof(GetCustomerByIdQuery), lang, lang == "ar" ? "Ar" : "En");
+            nameof(GetCustomerByIdQuery), lang, lang == Languages.Ar ? "Ar" : "En");
 
         var customer = await _context.Customers
             .AsNoTracking()
@@ -34,7 +35,7 @@ public class GetCustomerByIdQueryHandler(
             .Select(c => new CustomerDto
             {
                 CustomerId = c.Id,
-                Name = lang == "ar" ? c.Name.Ar : c.Name.En,
+                Name = lang == Languages.Ar ? c.Name.Ar : c.Name.En,
                 Email = c.Email!,
                 PhoneNumber = c.PhoneNumber!,
                 Vehicles = c.Vehicles.Select(v => new VehicleDto(

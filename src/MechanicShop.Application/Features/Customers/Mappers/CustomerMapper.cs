@@ -1,4 +1,5 @@
 using MechanicShop.Application.Features.Customers.Dtos;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Customers;
 using MechanicShop.Domain.Customers.Vehicles;
 
@@ -11,22 +12,25 @@ public static class CustomerMapper
     /// Used only by command handlers that need to return a DTO after a mutation.
     /// Query handlers use EF Core .Select() projections directly.
     /// </summary>
-    public static CustomerDto ToDto(this Customer entity, string language = "en")
+    public static CustomerDto ToDto(this Customer entity, string language = Languages.Default)
     {
         ArgumentNullException.ThrowIfNull(entity);
-        var isAr = language == "ar";
 
         return new CustomerDto
         {
             CustomerId = entity.Id,
-            Name = isAr ? entity.Name.Ar : entity.Name.En,
+            Name = language switch
+            {
+                Languages.Ar => entity.Name.Ar,
+                _ => entity.Name.En,
+            },
             Email = entity.Email!,
             PhoneNumber = entity.PhoneNumber!,
             Vehicles = entity.Vehicles?.Select(v => v.ToDto()).ToList() ?? []
         };
     }
 
-    public static List<CustomerDto> ToDtos(this IEnumerable<Customer> entities, string language = "en")
+    public static List<CustomerDto> ToDtos(this IEnumerable<Customer> entities, string language = Languages.Default)
     {
         return [.. entities.Select(e => e.ToDto(language))];
     }

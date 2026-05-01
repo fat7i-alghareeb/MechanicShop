@@ -1,6 +1,7 @@
 using MechanicShop.Application.Common.Interfaces;
 using MechanicShop.Application.Features.Customers.Dtos;
 using MechanicShop.Application.Features.Customers.Mappers;
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Customers;
 using MechanicShop.Domain.Customers.Vehicles;
@@ -83,7 +84,11 @@ public class CreateCustomerCommandHandler(
         return new CustomerDto
         {
             CustomerId = customer.Id,
-            Name = lang == "ar" ? customer.Name.Ar : customer.Name.En,
+            Name = lang switch
+            {
+                Languages.Ar => customer.Name.Ar,
+                _ => customer.Name.En,
+            },
             Email = customer.Email!,
             PhoneNumber = customer.PhoneNumber!,
             Vehicles = customer.Vehicles.Select(v => v.ToDto()).ToList()

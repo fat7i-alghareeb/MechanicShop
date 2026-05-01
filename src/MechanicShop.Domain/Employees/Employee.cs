@@ -1,3 +1,4 @@
+using MechanicShop.Contracts.Common;
 using MechanicShop.Domain.Common;
 using MechanicShop.Domain.Common.Results;
 using MechanicShop.Domain.Identity;
@@ -13,9 +14,11 @@ public sealed class Employee : AuditableEntity
 
     // Resolved full name for the requested language (not persisted)
     public string FullName(string lang) =>
-        lang == "ar"
-            ? $"{FirstName.Ar} {LastName.Ar}"
-            : $"{FirstName.En} {LastName.En}";
+        lang switch
+        {
+            Languages.Ar => $"{FirstName.Ar} {LastName.Ar}",
+            _ => $"{FirstName.En} {LastName.En}",
+        };
 
 #pragma warning disable CS8618
 

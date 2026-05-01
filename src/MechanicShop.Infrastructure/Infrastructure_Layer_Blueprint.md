@@ -349,6 +349,7 @@ public class AppSettings
 {
     public int CartExpirationMinutes { get; set; }
     public string TaxServiceApiKey { get; set; } = string.Empty;
+    public string DefaultLanguage { get; set; } = Languages.Default;
 }
 
 // Injected into a Policy/Service using Options Pattern
